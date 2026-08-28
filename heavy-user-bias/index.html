@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>On Heavy-user Bias in A/B Testing — Speaker Deck mode</title>
+<link rel="stylesheet" href="./design-system/speakerdeck.css">
+
+<style>
+  :root { --sd-accent:#2a9d8f; }
+  .sd-kicker{font-size:.58em;color:var(--sd-muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.55em}
+  .sd-big{font-size:1.45em;line-height:1.28;font-weight:760;color:var(--sd-main)}
+  .sd-lead{font-size:1.08em;line-height:1.52}
+  .sd-small{font-size:.72em;line-height:1.42}
+  .sd-tiny{font-size:.58em;line-height:1.35}
+  .sd-very-tiny{font-size:.50em;line-height:1.3}
+  .sd-stat{font-size:2.0em;font-weight:800;color:var(--sd-main);line-height:1.0}
+  .sd-stat-label{font-size:.64em;color:var(--sd-muted);margin-top:.3em}
+  .sd-center{text-align:center}
+  .sd-row{display:flex;gap:1.25cqw;align-items:stretch;margin:.7em 0}
+  .sd-card{flex:1;border:1px solid var(--sd-rule);background:#fff;border-radius:.22cqw;padding:.7em .8em}
+  .sd-card-soft{background:var(--sd-soft)}
+  .sd-card-accent{background:#eef8f6;border-color:#c9e8e2}
+  .sd-card-warn{background:#fff4f0;border-color:#f3c6ba}
+  .sd-card h3{margin:0 0 .3em;font-size:.9em;color:var(--sd-main)}
+  .sd-flow{display:flex;align-items:center;justify-content:center;gap:.55em;margin:1em 0}
+  .sd-flow-box{min-width:18%;padding:.55em .7em;border:1px solid var(--sd-rule);border-radius:.2cqw;text-align:center;background:#fff}
+  .sd-flow-arrow{width:2.3cqw;height:1.4cqw;flex:0 0 auto}
+  .sd-flow-arrow path{stroke:var(--sd-example);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .sd-pop{display:grid;grid-template-columns:repeat(10,1fr);gap:.28cqw;max-width:34cqw;margin:.3em auto}
+  .sd-person{height:2.5cqw;border-radius:.18cqw;background:#d8e0e7;position:relative}
+  .sd-person.heavy{background:#2a9d8f}.sd-person.light{background:#c8d0d8}.sd-person.absent{opacity:.22}
+  .sd-legend{display:flex;justify-content:center;gap:1.4em;font-size:.58em;color:var(--sd-muted)}
+  .sd-dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;vertical-align:.02em;margin-right:.28em;background:#2a9d8f}.sd-dot.light{background:#c8d0d8}
+  .sd-pcurve{width:100%;height:24cqw;display:block;margin:.25em auto 0}
+  .sd-pcurve text{font: 21px var(--sd-font-sans);fill:var(--sd-muted)}
+  .sd-pcurve .axis{stroke:#8a949e;stroke-width:2}.sd-pcurve .curve{fill:none;stroke:var(--sd-example);stroke-width:5}.sd-pcurve .curve2{fill:none;stroke:var(--sd-main);stroke-width:4;stroke-dasharray:10 8}
+  .sd-pcurve .grid{stroke:#e6eaee;stroke-width:1}
+  .sd-eq-tag{font-size:.55em;color:var(--sd-muted);text-align:right;margin-top:-.35em}
+  .sd-inline-note{font-size:.64em;color:var(--sd-muted);margin-top:.45em}
+  .sd-proof-step{display:grid;grid-template-columns:3.4cqw 1fr;gap:.6em;align-items:start;margin:.52em 0}
+  .sd-proof-num{width:2.4cqw;height:2.4cqw;border-radius:50%;display:grid;place-items:center;background:var(--sd-main);color:#fff;font-size:.68em;font-weight:800}
+  .sd-result{border-left:.22cqw solid var(--sd-example);padding:.35em 0 .35em .75em;margin:.65em 0;background:linear-gradient(90deg,#f0f9f7,transparent 70%)}
+  .sd-reference-list{font-size:.49em;line-height:1.28;margin:.2em 0;padding-left:1.35em}
+  .sd-reference-list li{margin:.34em 0}
+  .sd-controls-hint{position:absolute;right:6.6cqw;bottom:2.0cqw;font-size:.48em;color:rgba(255,255,255,.58)}
+  .sd-code-link{font-size:.56em;color:var(--sd-muted);word-break:break-all}
+  .sd-table-tight table{font-size:.62em}
+</style>
+
+<script src="./design-system/math-copy.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script defer src="./design-system/speakerdeck.js"></script>
+</head>
+<body class="sd-theme-speakerdeck">
+<main class="sd-deck sd-slide-theme-lecture" data-slide-deck>
+  <div class="sd-stage" tabindex="0" aria-label="On Heavy-user Bias in A/B Testing 日本語解説スライド">
+    <section class="sd-slide is-active" id="slide-1" data-slide-index="1" data-title="On Heavy-user Bias in A/B Testing" aria-label="1枚目"><div class="sd-slide-inner sd-title-slide">
+  <div class="sd-kicker" style="color:rgba(255,255,255,.66)">CIKM 2019 / 日本語解説</div>
+  <h1>On Heavy-user Bias<br>in A/B Testing</h1>
+  <div class="sd-title-rule"></div>
+  <div class="sd-subtitle">短期A/Bテストは、なぜ「よく来るユーザー」を過大代表してしまうのか</div>
+  <div class="sd-meta">Yu Wang, Somit Gupta, Jiannan Lu, Ali Mahmoudzadeh, Sophia Liu</div>
+  <div class="sd-controls-hint">← → / Space: 移動　F: 全画面　N: ノート</div>
+</div></section><section class="sd-slide" id="slide-2" data-slide-index="2" data-title="この論文の結論" aria-label="2枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">この論文の結論</div><div class="sd-frame-body ">
+<div class="sd-big">短期実験に現れるユーザーだけで平均を取ると、母集団より heavy user が多くなる。</div>
+<div class="sd-row">
+  <div class="sd-card sd-card-warn"><h3>問題</h3><p>実験に「一度でも来た人」だけが標本に入るため、light user が欠けやすい。</p></div>
+  <div class="sd-card sd-card-accent"><h3>理論結果</h3><p>主要なバイアスは通常 $O(k^{-1})$。実験期間を2倍にしても、一次近似では半分にしかならない。</p></div>
+  <div class="sd-card"><h3>提案</h3><p>日を1つずつ除く jackknife で一次バイアスを消し、$O(k^{-2})$ まで下げる。</p></div>
+</div>
+<div class="sd-result"><strong>重要:</strong> ランダム割付が正しくても、実験参加者の構成が母集団と違えば「外的妥当性」の問題は残る。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-3" data-slide-index="3" data-title="全体像" aria-label="3枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">全体像</div><div class="sd-frame-body ">
+<div class="sd-flow">
+  <div class="sd-flow-box"><strong>短期A/Bテスト</strong><br><span class="sd-small">来た人だけ観測</span></div>
+  <svg class="sd-flow-arrow" viewBox="0 0 60 30"><path d="M4 15h44M40 7l10 8-10 8"/></svg>
+  <div class="sd-flow-box"><strong>選択</strong><br><span class="sd-small">heavy userほど入りやすい</span></div>
+  <svg class="sd-flow-arrow" viewBox="0 0 60 30"><path d="M4 15h44M40 7l10 8-10 8"/></svg>
+  <div class="sd-flow-box"><strong>推定量の偏り</strong><br><span class="sd-small">$O(k^{-1})$</span></div>
+  <svg class="sd-flow-arrow" viewBox="0 0 60 30"><path d="M4 15h44M40 7l10 8-10 8"/></svg>
+  <div class="sd-flow-box"><strong>Jackknife</strong><br><span class="sd-small">$O(k^{-2})$へ</span></div>
+</div>
+<div class="sd-block"><div class="sd-block-title">論文の構成</div><div class="sd-block-body">Section 2: 外的妥当性・記号・仮定 → Section 3: バイアスの導出・補正・シミュレーション → Section 4: 拡張と今後の課題</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-4" data-slide-index="4" data-title="Section 1" aria-label="4枚目" aria-hidden="true"><div class="sd-slide-inner sd-section-slide"><div class="sd-kicker" style="color:rgba(255,255,255,.66)">SECTION</div><h2>1. Introduction</h2><div class="sd-title-rule"></div><div class="sd-meta">A/Bテストの因果妥当性と、外的妥当性は別問題</div></div></section><section class="sd-slide" id="slide-5" data-slide-index="5" data-title="外的妥当性とは何か" aria-label="5枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">外的妥当性とは何か</div><div class="sd-frame-body ">
+<div class="sd-columns">
+  <div class="sd-col">
+    <div class="sd-block sd-block-example"><div class="sd-block-title">内部妥当性</div><div class="sd-block-body">Treatment と Control の差が「施策の因果効果」か。</div></div>
+    <p>ランダム化は主にここを守る。</p>
+  </div>
+  <div class="sd-col">
+    <div class="sd-block sd-block-alert"><div class="sd-block-title">外的妥当性</div><div class="sd-block-body">実験期間で得た結果が、将来の全ユーザーへの展開後にも成り立つか。</div></div>
+    <p>novelty effect、曜日効果、そして heavy-user bias が問題になる。</p>
+  </div>
+</div>
+<div class="sd-result">この論文の焦点は「ランダム化が壊れる」ことではなく、<strong>観測された標本の構成が母集団と違う</strong>こと。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-6" data-slide-index="6" data-title="Heavy-user bias の直感例" aria-label="6枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Heavy-user bias の直感例</div><div class="sd-frame-body ">
+<div class="sd-columns">
+  <div class="sd-col sd-center">
+    <p><strong>母集団 200人</strong></p>
+    <div class="sd-pop"><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div></div>
+    <p class="sd-small">heavy 100人 / light 100人</p>
+  </div>
+  <div class="sd-col sd-center">
+    <p><strong>1日だけ実験</strong></p>
+    <div class="sd-pop"><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person heavy"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light"></div><div class="sd-person light absent"></div><div class="sd-person light absent"></div><div class="sd-person light absent"></div><div class="sd-person light absent"></div><div class="sd-person light absent"></div></div>
+    <p class="sd-small">heavy 約100人 / light 約50人 → 観測約150人</p>
+  </div>
+</div>
+<div class="sd-legend"><span><span class="sd-dot"></span>heavy: 毎日利用</span><span><span class="sd-dot light"></span>light: 1日50%で利用</span></div>
+<div class="sd-result">母集団の heavy 比率は $1/2$ なのに、実験標本では約 $2/3$。これが heavy-user bias の原型。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-7" data-slide-index="7" data-title="長くすれば解決するのか" aria-label="7枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">長くすれば解決するのか</div><div class="sd-frame-body ">
+<p class="sd-lead">実験期間 $k$ を伸ばせば light user も徐々に現れる。しかし論文の主要結果では、一次バイアスはおおむね</p>
+<div class="sd-math">$$\text{Bias}(k) \propto \frac{1}{k}$$</div>
+<div class="sd-row">
+  <div class="sd-card sd-center"><div class="sd-stat">$k$</div><div class="sd-stat-label">基準期間</div></div>
+  <div class="sd-card sd-center"><div class="sd-stat">$2k$</div><div class="sd-stat-label">期間を2倍</div></div>
+  <div class="sd-card sd-center"><div class="sd-stat">$1/2$</div><div class="sd-stat-label">一次バイアスは約半分</div></div>
+</div>
+<div class="sd-block sd-block-alert"><div class="sd-block-title">実務上の含意</div><div class="sd-block-body">長期実験には別の問題もあるため、「とにかく長く回す」だけでは実用的でない。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-8" data-slide-index="8" data-title="Section 2" aria-label="8枚目" aria-hidden="true"><div class="sd-slide-inner sd-section-slide"><div class="sd-kicker" style="color:rgba(255,255,255,.66)">SECTION</div><h2>2. Preliminaries</h2><div class="sd-title-rule"></div><div class="sd-meta">記号と仮定を固定し、どの母集団効果を推定するか明確にする</div></div></section><section class="sd-slide" id="slide-9" data-slide-index="9" data-title="記号" aria-label="9枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">記号</div><div class="sd-frame-body sd-compact">
+<table>
+<thead><tr><th>記号</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>$Y_u(t)$</td><td>ユーザー $u$ の日 $t$ における観測アウトカム</td></tr>
+<tr><td>$Z_u$</td><td>処置割付。Treatmentなら1、Controlなら0</td></tr>
+<tr><td>$R_u(t)$</td><td>日 $t$ にプロダクトを利用したか（0/1）</td></tr>
+<tr><td>$t_u^0$</td><td>初回来訪日 $\min\{t\mid R_u(t)=1\}$</td></tr>
+<tr><td>$\tau_u(t)$</td><td>日 $t$ の個人処置効果</td></tr>
+<tr><td>$c_u(t)$</td><td>Control下のアウトカム</td></tr>
+<tr><td>$k$</td><td>実験日数（1日目〜$k$日目）</td></tr>
+<tr><td>$N_T,N_C$</td><td>実験期間に現れた Treatment / Control のユーザー数</td></tr>
+</tbody>
+</table>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-10" data-slide-index="10" data-title="3つの仮定" aria-label="10枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">3つの仮定</div><div class="sd-frame-body sd-compact">
+<div class="sd-row">
+  <div class="sd-card"><h3>Assumption 1: SUTVA</h3><p>あるユーザーの結果は、他ユーザーの割付に影響されない。</p></div>
+  <div class="sd-card"><h3>Assumption 2: Super population</h3><p>各ユーザーの $k$ 日分の振る舞いベクトルは、共通のスーパー母集団 $\Psi$ から i.i.d. に得られる。</p></div>
+  <div class="sd-card"><h3>Assumption 3: Incremental experiment</h3><p>$R_u(t)\perp Z_u$。施策は「利用する日数」自体を変えない。</p></div>
+</div>
+<div class="sd-math sd-math-small">$$\Psi(\mathbf a,\mathbf b,\mathbf c)=P\{R_u(t)=a_t,\ \tau_u(t)\le b_t,\ c_u(t)\le c_t;\ t=1,\ldots,k\}\tag{1}$$</div>
+<div class="sd-inline-note">$a_t\in\{0,1\}$、$b_t,c_t\in\mathbb R$。式(1)はユーザーの $k$ 日間の活動・処置効果・Control結果の同時分布を表す。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-11" data-slide-index="11" data-title="仮定はどこで壊れるか" aria-label="11枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">仮定はどこで壊れるか</div><div class="sd-frame-body ">
+<div class="sd-columns">
+  <div class="sd-col">
+    <div class="sd-block sd-block-alert"><div class="sd-block-title">SUTVA が怪しい例</div><div class="sd-block-body">SNS、口コミ、ネットワーク効果。Treatmentされた他人の行動が自分に届く。</div></div>
+  </div>
+  <div class="sd-col">
+    <div class="sd-block sd-block-alert"><div class="sd-block-title">Incremental assumption が怪しい例</div><div class="sd-block-body">通知施策や習慣形成機能など、施策が来訪頻度そのものを増減させる。</div></div>
+  </div>
+</div>
+<div class="sd-result"><strong>論文の実務提案:</strong> Treatment / Control で「ユーザー当たり平均アクティブ日数」が同程度かを確認する。</div>
+<p class="sd-small">Assumption 3 が破れると、heavy-user bias と施策による来訪頻度変化が混ざり、ここでの補正式をそのまま適用できない。</p>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-12" data-slide-index="12" data-title="観測アウトカムの式" aria-label="12枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">観測アウトカムの式</div><div class="sd-frame-body ">
+<p>Assumptions 1–3 の下で、観測アウトカムは</p>
+<div class="sd-math">$$Y_u(t)=R_u(t)\{Z_u\tau_u(t)+c_u(t)\}$$</div>
+<div class="sd-columns">
+  <div class="sd-col"><div class="sd-card sd-card-accent"><h3>$Z_u=1$</h3><p>$Y_u(t)=R_u(t)\{\tau_u(t)+c_u(t)\}$</p><p class="sd-small">利用した日に Control結果へ処置効果が加わる。</p></div></div>
+  <div class="sd-col"><div class="sd-card"><h3>$Z_u=0$</h3><p>$Y_u(t)=R_u(t)c_u(t)$</p><p class="sd-small">利用していない日は $R_u(t)=0$ なので結果も0。</p></div></div>
+</div>
+<div class="sd-result">この「非利用日を0にする」構造が scaled single average の定義につながる。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-13" data-slide-index="13" data-title="Section 3" aria-label="13枚目" aria-hidden="true"><div class="sd-slide-inner sd-section-slide"><div class="sd-kicker" style="color:rgba(255,255,255,.66)">SECTION</div><h2>3. Methodology</h2><div class="sd-title-rule"></div><div class="sd-meta">母集団の estimand → 短期実験での estimator → heavy-user bias → jackknife 補正</div></div></section><section class="sd-slide" id="slide-14" data-slide-index="14" data-title="Scaled single average" aria-label="14枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Scaled single average</div><div class="sd-frame-body ">
+<p>論文が主に扱うメトリクスは、各ユーザーについて $k$ 日間のアウトカムを足し、日数 $k$ で割ったものの母平均。</p>
+<div class="sd-math">$$\frac{1}{k}\,\mathbb E\!\left(\sum_{t=1}^{k}Y_u(t)\ \middle|\ Z_u=z\right),\qquad z\in\{1,0\}$$</div>
+<div class="sd-block"><div class="sd-block-title">何を平均しているか</div><div class="sd-block-body">「実験に現れた人の1訪問当たり」ではなく、スーパー母集団のユーザーについて、非利用日も0として1日当たりアウトカムを平均する。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-15" data-slide-index="15" data-title="推定対象: Δscaled" aria-label="15枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">推定対象: Δscaled</div><div class="sd-frame-body ">
+<p>Treatment と Control の scaled single average の差が平均処置効果：</p>
+<div class="sd-math">$$\Delta_{\mathrm{scaled}}=\mathbb E\!\left(\frac1k\sum_{t=1}^{k}R_u(t)\tau_u(t)\right)\tag{2}$$</div>
+<div class="sd-result">$R_u(t)$ が掛かっているので、処置効果は「その日に利用する確率」でも重み付けされる。利用頻度が高いユーザーほど、このメトリクスへの寄与も大きい。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-16" data-slide-index="16" data-title="通常の差の平均推定量" aria-label="16枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">通常の差の平均推定量</div><div class="sd-frame-body ">
+<div class="sd-math sd-math-small">$$\widehat\Delta_{\mathrm{scaled}}=
+\frac{\sum_{u:Z_u=1}\sum_{t=1}^{k}Y_u(t)}{kN_T}
+-\frac{\sum_{u:Z_u=0}\sum_{t=1}^{k}Y_u(t)}{kN_C}\tag{3}$$</div>
+<div class="sd-columns">
+  <div class="sd-col"><div class="sd-card"><h3>分子</h3><p>各群で観測した $k$ 日間アウトカムの合計。</p></div></div>
+  <div class="sd-col"><div class="sd-card sd-card-warn"><h3>分母の注意</h3><p>$N_T,N_C$ は「実験期間に一度でも現れたユーザー」だけ。</p></div></div>
+</div>
+<div class="sd-result">この選択条件 $t_u^0\le k$ が、推定量の期待値と母集団 estimand のズレを生む。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-17" data-slide-index="17" data-title="Heavy-user bias の定義" aria-label="17枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Heavy-user bias の定義</div><div class="sd-frame-body ">
+<p>バイアスは推定量の期待値と estimand の差：</p>
+<div class="sd-math">$$\operatorname{Bias}=\mathbb E(\widehat\Delta_{\mathrm{scaled}})-\Delta_{\mathrm{scaled}}$$</div>
+<p>実験に入る条件は $t_u^0\le k$ なので、ランダム化により群差の期待値を取ると：</p>
+<div class="sd-math sd-math-small">$$\mathbb E(\widehat\Delta_{\mathrm{scaled}})=
+\mathbb E\!\left(\frac1k\sum_{t=1}^{k}\tau_u(t)R_u(t)\ \middle|\ t_u^0\le k\right)\tag{4}$$</div>
+<div class="sd-result">式(2)は無条件平均、式(4)は「少なくとも1回来た」という条件付き平均。ここが本質的な差。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-18" data-slide-index="18" data-title="Model 1: 利用頻度の異質性" aria-label="18枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Model 1: 利用頻度の異質性</div><div class="sd-frame-body ">
+<div class="sd-proof-step"><div class="sd-proof-num">1</div><div><strong>ユーザーごとに活動確率 $p$ が異なる。</strong><br>$p\sim f(\cdot)$、条件付きで $R_u(t)\overset{i.i.d.}{\sim}\mathrm{Bernoulli}(p)$。</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">2</div><div><strong>処置効果も活動確率で異なる。</strong><br>$\mathbb E[\tau_u(t)\mid p]=\tau(p)$。同じユーザーの期待処置効果は日によらず一定。</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">3</div><div><strong>Control結果も $p$ に依存。</strong><br>$\mathbb E[c_u(t)\mid p]=c(p)$。</div></div>
+<div class="sd-result">heavy / light の違いを1つの連続パラメータ $p\in[0,1]$ で表すモデル。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-19" data-slide-index="19" data-title="Lemma 1: 真のΔscaled" aria-label="19枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Lemma 1: 真の Δscaled</div><div class="sd-frame-body ">
+<p>Model 1 の下では式(2)を $p$ で積分すればよい：</p>
+<div class="sd-math">$$\Delta_{\mathrm{scaled}}=\int_0^1 \tau(p)\,p\,f(p)\,dp\tag{5}$$</div>
+<div class="sd-columns">
+  <div class="sd-col"><div class="sd-card"><h3>$\tau(p)$</h3><p>活動確率 $p$ のユーザーの期待処置効果</p></div></div>
+  <div class="sd-col"><div class="sd-card"><h3>$p$</h3><p>その日に利用する確率</p></div></div>
+  <div class="sd-col"><div class="sd-card"><h3>$f(p)dp$</h3><p>その活動確率帯にいるユーザー比率</p></div></div>
+</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-20" data-slide-index="20" data-title="Lemma 1: 短期実験の期待値" aria-label="20枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Lemma 1: 短期実験の期待値</div><div class="sd-frame-body ">
+<p>一方、実験に現れた人だけで計算した推定量の期待値は：</p>
+<div class="sd-math sd-math-small">$$\mathbb E(\widehat\Delta_{\mathrm{scaled}})=
+\frac{\int_0^1 \tau(p)p f(p)\,dp}
+{\int_0^1 f(p)\{1-(1-p)^k\}\,dp}\tag{6}$$</div>
+<div class="sd-result">分子は真の $\Delta_{\mathrm{scaled}}$。分母は「母集団からランダムに1人選んだとき、その人が $k$ 日以内に一度でも現れる確率」。分母が1未満なので、一般に期待値は母集団 estimand と一致しない。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-21" data-slide-index="21" data-title="式(7): 日を1つに縮約できる理由" aria-label="21枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">式(7): 日を1つに縮約できる理由</div><div class="sd-frame-body ">
+<p>Model 1 では日ごとの分布が対称なので、式(4)の $k$ 日平均の期待値は任意の1日（ここでは1日目）で代表できる：</p>
+<div class="sd-math">$$\mathbb E(\widehat\Delta_{\mathrm{scaled}})=
+\mathbb E\{\tau_u(1)R_u(1)\mid t_u^0\le k\}\tag{7}$$</div>
+<div class="sd-block"><div class="sd-block-title">ここでしていること</div><div class="sd-block-body">時間平均の期待値を、交換可能な各日の同一期待値へ置き換えている。実験参加条件 $t_u^0\le k$ は残る。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-22" data-slide-index="22" data-title="式(8): pで条件付ける" aria-label="22枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">式(8): $p$ で条件付ける</div><div class="sd-frame-body ">
+<p>$p$ が与えられたとき、少なくとも1回来たという条件下で「1日目に来る」確率は</p>
+<div class="sd-math">$$P(R_u(1)=1\mid t_u^0\le k,p)=\frac{p}{1-(1-p)^k}$$</div>
+<p>したがって式(7)は：</p>
+<div class="sd-math sd-math-small">$$\mathbb E(\widehat\Delta_{\mathrm{scaled}})=
+\int_0^1 \tau(p)\frac{p}{1-(1-p)^k} f(p\mid t_u^0\le k)\,dp\tag{8}$$</div>
+<div class="sd-inline-note">分母 $1-(1-p)^k$ は「$k$ 日のどこかで少なくとも1回来る」確率。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-23" data-slide-index="23" data-title="式(9): Bayes則で参加者のp分布を求める" aria-label="23枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">式(9): Bayes則で参加者の $p$ 分布を求める</div><div class="sd-frame-body ">
+<div class="sd-math sd-math-small">$$
+f(p\mid t_u^0\le k)=
+\frac{f(p)P(t_u^0\le k\mid p)}{\int_0^1 f(q)P(t_u^0\le k\mid q)\,dq}
+=
+\frac{f(p)\{1-(1-p)^k\}}
+{\int_0^1 f(q)\{1-(1-q)^k\}\,dq}\tag{9}$$</div>
+<div class="sd-result">元の密度 $f(p)$ が、参加確率 $1-(1-p)^k$ で<strong>再重み付け</strong>される。$p$ が大きいほど参加確率が高いため、実験参加者の $p$ 分布は右側へ寄る。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-24" data-slide-index="24" data-title="式(6)はどう出るか" aria-label="24枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">式(6)はどう出るか</div><div class="sd-frame-body ">
+<div class="sd-proof-step"><div class="sd-proof-num">1</div><div>式(8)へ式(9)を代入する。</div></div>
+<div class="sd-math sd-math-small">$$\int_0^1 \tau(p)\frac{p}{1-(1-p)^k}
+\frac{f(p)\{1-(1-p)^k\}}{\int_0^1 f(q)\{1-(1-q)^k\}dq}\,dp$$</div>
+<div class="sd-proof-step"><div class="sd-proof-num">2</div><div>$1-(1-p)^k$ が約分される。</div></div>
+<div class="sd-math sd-math-small">$$=
+\frac{\int_0^1 \tau(p)p f(p)dp}{\int_0^1 f(q)\{1-(1-q)^k\}dq}$$</div>
+<div class="sd-proof-step"><div class="sd-proof-num">3</div><div>分子は式(5)の $\Delta_{\mathrm{scaled}}$。よって式(6)。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-25" data-slide-index="25" data-title="参加確率 1-(1-p)^k" aria-label="25枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">参加確率 $1-(1-p)^k$</div><div class="sd-frame-body ">
+<svg class="sd-pcurve" viewBox="0 0 900 340" role="img" aria-label="活動確率pと実験参加確率の関係">
+  <line class="grid" x1="90" y1="260" x2="840" y2="260"/><line class="grid" x1="90" y1="180" x2="840" y2="180"/><line class="grid" x1="90" y1="100" x2="840" y2="100"/>
+  <line class="axis" x1="90" y1="300" x2="840" y2="300"/><line class="axis" x1="90" y1="300" x2="90" y2="45"/>
+  <path class="curve2" d="M90 300 C250 245, 430 155, 840 45"/>
+  <path class="curve" d="M90 300 C130 205, 220 115, 360 75 C520 42, 700 40, 840 40"/>
+  <text x="420" y="332">activity probability p</text><text x="18" y="150" transform="rotate(-90 18,150)">show-up probability</text>
+  <text x="685" y="86">kが大きい</text><text x="655" y="206">kが小さい</text>
+</svg>
+<div class="sd-result">$p$ が小さい light user では、有限の $k$ で参加確率が大きく1を下回る。heavy user は早い段階でほぼ確実に標本へ入る。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-26" data-slide-index="26" data-title="k→∞ならバイアスは消える" aria-label="26枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">k→∞ならバイアスは消える</div><div class="sd-frame-body ">
+<p>$p>0$ なら $(1-p)^k\to0$。したがって実験参加確率 $1-(1-p)^k\to1$。</p>
+<div class="sd-math">$$\lim_{k\to\infty}\mathbb E(\widehat\Delta_{\mathrm{scaled}})
+=\int_0^1 \tau(p)p f(p)\,dp
+=\Delta_{\mathrm{scaled}}$$</div>
+<div class="sd-block sd-block-example"><div class="sd-block-title">Remark 2</div><div class="sd-block-body">理論上は十分長く回せば heavy-user bias は消える。しかし有限期間では light user が欠け、heavy user の比率が母集団より高い。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-27" data-slide-index="27" data-title="Proposition 1: バイアスは1/k" aria-label="27枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Proposition 1: バイアスは $1/k$</div><div class="sd-frame-body ">
+<p>$f(\cdot),\tau(\cdot)$ が微分可能で導関数が連続なら：</p>
+<div class="sd-math">$$\mathbb E(\widehat\Delta_{\mathrm{scaled}})-\Delta_{\mathrm{scaled}}
+=\Delta_{\mathrm{scaled}}f(0)\,k^{-1}+O(k^{-2})$$</div>
+<div class="sd-row">
+  <div class="sd-card"><h3>$\Delta_{\mathrm{scaled}}$</h3><p>真の平均効果</p></div>
+  <div class="sd-card"><h3>$f(0)$</h3><p>極端にlightなユーザー密度</p></div>
+  <div class="sd-card"><h3>$k^{-1}$</h3><p>実験期間に対する一次減衰</p></div>
+</div>
+<div class="sd-result">正の効果なら短期推定は上方向、負の効果なら下方向へずれやすい。符号は $\Delta_{\mathrm{scaled}}$ に従う。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-28" data-slide-index="28" data-title="Proposition 1 証明(1): f(p)を0近傍で近似" aria-label="28枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Proposition 1 証明 (1): $f(p)$ を0近傍で近似</div><div class="sd-frame-body ">
+<p>$f'$ はコンパクト集合 $[0,1]$ 上で連続なので一様有界。したがってある $C>0$ が存在して</p>
+<div class="sd-math">$$|f(p)-f(0)|\le Cp,\qquad p\in[0,1]$$</div>
+<p>これを使って、light user の欠落を表す積分</p>
+<div class="sd-math">$$A_k=\int_0^1 f(p)(1-p)^k\,dp$$</div>
+<p>を $f(0)$ だけで近似する。</p>
+<div class="sd-result">$k$ が大きいと $(1-p)^k$ は $p\approx0$ 付近に質量を集中させるため、$f$ の0近傍の形だけが一次項を決める。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-29" data-slide-index="29" data-title="Proposition 1 証明(2): 式(10)" aria-label="29枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Proposition 1 証明 (2): 式(10)</div><div class="sd-frame-body sd-compact">
+<div class="sd-math sd-math-small">$$\left|\int_0^1 f(p)(1-p)^kdp-\int_0^1 f(0)(1-p)^kdp\right|
+\le\int_0^1 Cp(1-p)^kdp$$</div>
+<p>基本積分は</p>
+<div class="sd-math sd-math-small">$$\int_0^1(1-p)^kdp=\frac1{k+1},\qquad
+\int_0^1p(1-p)^kdp=\frac1{(k+1)(k+2)}$$</div>
+<p>よって</p>
+<div class="sd-math sd-math-small">$$\left|A_k-\frac{f(0)}{k+1}\right|=O(k^{-2})\tag{10}$$</div>
+<div class="sd-inline-note">厳密には右辺の定数には $C$ が掛かる。論文の表示は $O(k^{-2})$ の次数評価に必要な定数を省略したものと読める。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-30" data-slide-index="30" data-title="Proposition 1 証明(3): 分母を展開" aria-label="30枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Proposition 1 証明 (3): 分母を展開</div><div class="sd-frame-body ">
+<p>式(6)の分母は</p>
+<div class="sd-math">$$1-A_k,
+\qquad A_k=\frac{f(0)}{k}+O(k^{-2})$$</div>
+<p>$A_k=O(k^{-1})$ なので $1/(1-A_k)=1+A_k+O(A_k^2)$：</p>
+<div class="sd-math sd-math-small">$$\mathbb E(\widehat\Delta_{\mathrm{scaled}})
+=\Delta_{\mathrm{scaled}}\{1+A_k+O(A_k^2)\}
+=\Delta_{\mathrm{scaled}}+f(0)\Delta_{\mathrm{scaled}}k^{-1}+O(k^{-2})$$</div>
+<div class="sd-result">これで Proposition 1 の一次バイアスが得られる。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-31" data-slide-index="31" data-title="Remark 3: f(0) の意味" aria-label="31枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Remark 3: $f(0)$ の意味</div><div class="sd-frame-body ">
+<p>$p=0$ のユーザーは永久に現れないので、実務的には $f(0)$ を「ほぼ来ないユーザーがどれだけ多いか」の極限として読む：</p>
+<div class="sd-math">$$f(0)\approx \lim_{q\to0}\frac{P(p\le q)}{q}$$</div>
+<div class="sd-columns">
+  <div class="sd-col"><div class="sd-card sd-card-accent"><h3>$f(0)=0$</h3><p>極端にlightなユーザーがほぼいない。一次バイアスは0。</p></div></div>
+  <div class="sd-col"><div class="sd-card sd-card-warn"><h3>$f(0)>0$</h3><p>極端なlight userが十分いる。$1/k$ バイアスが残る。</p></div></div>
+</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-32" data-slide-index="32" data-title="Jackknife の発想" aria-label="32枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Jackknife の発想</div><div class="sd-frame-body ">
+<p>一般に、期間 $k$ の推定量 $h(k)$ が真値 $a$ に対して</p>
+<div class="sd-math">$$h(k)-a=\frac{b}{k}+O(k^{-2})$$</div>
+<p>という一次バイアスを持つとする。</p>
+<div class="sd-result">$k$ 日版と $(k-1)$ 日版を適切に線形結合すれば、$b/k$ の項を打ち消せる。</div>
+<div class="sd-block"><div class="sd-block-title">この論文との対応</div><div class="sd-block-body">$h(k)=\widehat\Delta_{\mathrm{scaled}}$、$a=\Delta_{\mathrm{scaled}}$、$b=\Delta_{\mathrm{scaled}}f(0)$。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-33" data-slide-index="33" data-title="Jackknife補正式の導出" aria-label="33枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Jackknife補正式の導出</div><div class="sd-frame-body ">
+<p>$h(k)=a+b/k+O(k^{-2})$、$h(k-1)=a+b/(k-1)+O(k^{-2})$ とおく。</p>
+<div class="sd-math sd-math-small">$$
+k h(k)=ka+b+O(k^{-1}),\qquad
+(k-1)h(k-1)=(k-1)a+b+O(k^{-1})$$</div>
+<p>差を取れば $b$ が消える：</p>
+<div class="sd-math">$$\widehat a=k\,h(k)-(k-1)h(k-1)$$</div>
+<div class="sd-result">同じ滑らかな漸近展開を共有するという jackknife の構造の下で、一次バイアスが消え、残りは $O(k^{-2})$。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-34" data-slide-index="34" data-title="Algorithm 1: 日を1つずつ除く" aria-label="34枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Algorithm 1: 日を1つずつ除く</div><div class="sd-frame-body sd-compact">
+<div class="sd-proof-step"><div class="sd-proof-num">1</div><div>全 $k$ 日で $\widehat\Delta$ を計算。</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">2</div><div>各日 $j=1,\ldots,k$ を1日だけ除外し、$\widehat\Delta^{(j)}$ を計算。</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">3</div><div>leave-one-day-out 推定値の平均：$$\bar\Delta=\frac1k\sum_{j=1}^k\widehat\Delta^{(j)}$$</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">4</div><div>bias-adjusted estimator：$$\widehat\Delta_{\mathrm{jack}}=k\widehat\Delta-(k-1)\bar\Delta$$</div></div>
+<div class="sd-inline-note">1日だけ切り捨てるのではなく、全ての「1日除外版」を平均することで分散を抑える。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-35" data-slide-index="35" data-title="Jackknife の分散推定" aria-label="35枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Jackknife の分散推定</div><div class="sd-frame-body ">
+<p>Algorithm 1 が返す分散推定量：</p>
+<div class="sd-math">$$\widehat{\operatorname{Var}}(\widehat\Delta_{\mathrm{jack}})
+=\frac{k}{k-1}\sum_{j=1}^{k}\left(\widehat\Delta^{(j)}-\bar\Delta\right)^2$$</div>
+<div class="sd-columns">
+  <div class="sd-col"><div class="sd-card"><h3>ばらつき</h3><p>$\widehat\Delta^{(j)}$ が日 $j$ の除外でどれだけ動くかを見る。</p></div></div>
+  <div class="sd-col"><div class="sd-card"><h3>日をblockとして扱う</h3><p>ユーザー単位ではなく、時間依存を意識した delete-one-day jackknife。</p></div></div>
+</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-36" data-slide-index="36" data-title="Proposition 2: 一次バイアスが消える" aria-label="36枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Proposition 2: 一次バイアスが消える</div><div class="sd-frame-body sd-compact">
+<p>日 $j$ を除いたデータは $(k-1)$ 日実験とみなせるため：</p>
+<div class="sd-math sd-math-small">$$\mathbb E\widehat\Delta^{(j)}
+=\Delta_{\mathrm{scaled}}+
+\frac{\Delta_{\mathrm{scaled}}f(0)}{k-1}+O(k^{-2})$$</div>
+<p>これを jackknife 式へ代入すると：</p>
+<div class="sd-math sd-math-small">$$\mathbb E\widehat\Delta_{\mathrm{jack}}
+=k\mathbb E\widehat\Delta_{\mathrm{scaled}}
+-\frac{k-1}{k}\sum_j\mathbb E\widehat\Delta^{(j)}
+=\Delta_{\mathrm{scaled}}+O(k^{-2})$$</div>
+<div class="sd-result"><strong>Proposition 2:</strong> heavy-user bias は $O(k^{-2})$ まで低下する。</div>
+<div class="sd-inline-note">厳密な jackknife 展開では、$k$ 日版と $(k-1)$ 日版の高次項が同じ滑らかな系列に属することを使う。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-37" data-slide-index="37" data-title="シミュレーション設計" aria-label="37枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">シミュレーション設計</div><div class="sd-frame-body ">
+<div class="sd-row">
+  <div class="sd-card sd-center"><div class="sd-stat">14</div><div class="sd-stat-label">実験日数 $k$</div></div>
+  <div class="sd-card sd-center"><div class="sd-stat">1000</div><div class="sd-stat-label">Treatment 各群</div></div>
+  <div class="sd-card sd-center"><div class="sd-stat">1000</div><div class="sd-stat-label">Control 各群</div></div>
+  <div class="sd-card sd-center"><div class="sd-stat">100</div><div class="sd-stat-label">データ生成の反復回数</div></div>
+</div>
+<div class="sd-math">$$p\sim\mathrm{Uniform}(0,1),\qquad R_u(t)\mid p\sim\mathrm{Bernoulli}(p)$$</div>
+<p>比較する推定量は、通常の差の平均、提案 jackknife、block bootstrap の3つ。</p>
+<div class="sd-code-link">シミュレーションコード: github.com/shifwang/On-Heavy-user-Bias-in-AB-Testing</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-38" data-slide-index="38" data-title="Example 1: Model 1 を満たす" aria-label="38枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Example 1: Model 1 を満たす</div><div class="sd-frame-body ">
+<p>ユーザーが日 $t$ に利用したとき：</p>
+<div class="sd-math">$$Y_u(t)=
+\begin{cases}
+1+p+N(0,0.01^2), & \text{treated},\\
+1+N(0,0.01^2), & \text{otherwise}.
+\end{cases}$$</div>
+<div class="sd-result">処置効果の期待値は $\tau(p)=p$。したがって</div>
+<div class="sd-math">$$\Delta_{\mathrm{scaled}}=\int_0^1 p\cdot p\,dp=\int_0^1p^2dp=\frac13$$</div>
+<p class="sd-small">この例は Model 1 に厳密に従う。</p>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-39" data-slide-index="39" data-title="Example 2: novelty effect を混ぜる" aria-label="39枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Example 2: novelty effect を混ぜる</div><div class="sd-frame-body sd-compact">
+<div class="sd-math sd-math-small">$$Y_u(t)=
+\begin{cases}
+1+\left(1+\dfrac{1}{10\,U_u(t)}\right)p+N(0,0.01^2), & \text{treated},\\
+1+N(0,0.01^2), & \text{otherwise},
+\end{cases}$$</div>
+<p>$U_u(t)$ はユーザー $u$ がそれまでに利用した日数。</p>
+<div class="sd-columns">
+  <div class="sd-col"><div class="sd-card sd-card-warn"><h3>最初の利用</h3><p>$U_u(t)$ が小さく、追加項 $1/(10U_u(t))$ が大きい。</p></div></div>
+  <div class="sd-col"><div class="sd-card"><h3>利用を重ねる</h3><p>追加項が小さくなり、処置効果が減衰する。</p></div></div>
+</div>
+<div class="sd-result">日をまたいで効果が変わる novelty effect を入れるため Model 1 を破る。提案法のロバスト性を見る設定。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-40" data-slide-index="40" data-title="Table 1: シミュレーション結果" aria-label="40枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Table 1: シミュレーション結果</div><div class="sd-frame-body sd-compact">
+<div class="sd-table-tight">
+<table>
+<thead><tr><th>Estimator</th><th class="num">Example 1</th><th class="num">Example 2</th></tr></thead>
+<tbody>
+<tr><td>Original estimator</td><td class="num">0.0220 (0.0023)</td><td class="num">0.0373 (0.0020)</td></tr>
+<tr><td><strong>Bias-adjusted estimator</strong></td><td class="num"><strong>-0.0022 (0.0026)</strong></td><td class="num"><strong>0.0132 (0.0023)</strong></td></tr>
+<tr><td>Block-bootstrap estimator</td><td class="num">0.0080 (0.0025)</td><td class="num">0.0232 (0.0022)</td></tr>
+</tbody>
+</table></div>
+<div class="sd-inline-note">値は100回の反復における平均バイアス、括弧内はその標準誤差。</div>
+<div class="sd-result">両例で jackknife が最小バイアス。Model 1 を破る Example 2 でも改善している。</div>
+<div class="sd-block sd-block-alert"><div class="sd-block-title">論文自身の留保</div><div class="sd-block-body">この設定で jackknife が block bootstrap より良い理由は、著者らも明確な答えを持っていない。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-41" data-slide-index="41" data-title="Section 4" aria-label="41枚目" aria-hidden="true"><div class="sd-slide-inner sd-section-slide"><div class="sd-kicker" style="color:rgba(255,255,255,.66)">SECTION</div><h2>4. Concluding remarks</h2><div class="sd-title-rule"></div><div class="sd-meta">Heavy-user bias は外的妥当性の問題。一次バイアス補正は可能だが、適用範囲は仮定に依存する</div></div></section><section class="sd-slide" id="slide-42" data-slide-index="42" data-title="論文が示したこと" aria-label="42枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">論文が示したこと</div><div class="sd-frame-body ">
+<div class="sd-proof-step"><div class="sd-proof-num">1</div><div>短期A/Bテストでは、light user が標本に入りにくく heavy user が過大代表される。</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">2</div><div>Fixed population + user heterogeneity model の下で、通常推定量の一次バイアスを閉形式で定量化した。</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">3</div><div>jackknife により $O(k^{-1})$ の一次バイアスを除去し、$O(k^{-2})$ に改善した。</div></div>
+<div class="sd-proof-step"><div class="sd-proof-num">4</div><div>シミュレーションと複数の実データで、短期結果より長期結果に近い推定値を得たと報告している。</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-43" data-slide-index="43" data-title="別のメトリクス: double average" aria-label="43枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">別のメトリクス: double average</div><div class="sd-frame-body ">
+<p>論文は scaled single average 以外にも同じ考え方を拡張できると述べる。例：</p>
+<div class="sd-math">$$\Delta_{\mathrm{double}}=
+\mathbb E\left\{
+\frac{\sum_{t=1}^{k}R_u(t)\tau_u(t)}{\sum_{t=1}^{k}R_u(t)}
+\right\}$$</div>
+<div class="sd-columns">
+  <div class="sd-col"><div class="sd-card"><h3>scaled single average</h3><p>非利用日も0として $k$ 日で割る。</p></div></div>
+  <div class="sd-col"><div class="sd-card sd-card-accent"><h3>double average</h3><p>各ユーザーの「利用した日だけ」の平均効果を作り、そのユーザー平均を取る。</p></div></div>
+</div>
+<div class="sd-result">メトリクス定義が変われば selection bias の形も変わるが、同様の条件付け・再重み付けで解析できる。</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-44" data-slide-index="44" data-title="今後の研究課題" aria-label="44枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">今後の研究課題</div><div class="sd-frame-body ">
+<div class="sd-row">
+  <div class="sd-card"><h3>複数要因の同時作用</h3><p>heavy-user bias と novelty effect、曜日効果などが同時に存在するときの外的妥当性。</p></div>
+  <div class="sd-card"><h3>Fairness</h3><p>特定の利用頻度層が過小代表される問題を、A/Bテストの公平性へ拡張。</p></div>
+  <div class="sd-card"><h3>Network interference</h3><p>ユーザー間干渉があるSNS等で SUTVA を外した枠組み。</p></div>
+</div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-45" data-slide-index="45" data-title="実務で使う前に確認すること" aria-label="45枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">実務で使う前に確認すること</div><div class="sd-frame-body ">
+<div class="sd-columns">
+  <div class="sd-col">
+    <div class="sd-block sd-block-alert"><div class="sd-block-title">適用前チェック</div><div class="sd-block-body"><ul><li>Treatment が来訪頻度を変えていないか</li><li>ユーザー間干渉はないか</li><li>実験参加者だけを分母にしていないか</li><li>対象メトリクスが論文の scaled single average に近いか</li></ul></div></div>
+  </div>
+  <div class="sd-col">
+    <div class="sd-block sd-block-example"><div class="sd-block-title">Heavy-user bias を疑うサイン</div><div class="sd-block-body"><ul><li>短期実験ほど効果が大きい</li><li>参加者の活動頻度分布が母集団より右寄り</li><li>長期追跡で効果が縮む</li><li>light user が非常に多いサービス</li></ul></div></div>
+  </div>
+</div>
+<div class="sd-result">この論文は「ランダム化されているから短期結果をそのまま将来へ外挿してよい」とは限らないことを数理的に示す。</div>
+</div></div></section><section class="sd-slide" id="slide-46" data-slide-index="46" data-title="Acknowledgement" aria-label="46枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">Acknowledgement</div><div class="sd-frame-body ">
+<p>主要な研究は Yu Wang の Microsoft ExP team での 2018 年夏季インターン中に実施された。</p>
+<div class="sd-block"><div class="sd-block-title">Partial supports</div><div class="sd-block-body sd-small">ARO grant W911NF1710005, ONR grant N00014-16-1-2664, NSF grants DMS-1613002, IIS 1741340, and CSoI under grant agreement CCF-0939370.</div></div>
+</div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-47" data-slide-index="47" data-title="References 1–6" aria-label="47枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">References [1]–[6]</div><div class="sd-frame-body sd-dense"><ol class="sd-reference-list" start="1"><li><strong>[1]</strong> Donald T. Campbell. 1957. Factors relevant to the validity of experiments in social settings. Psychological Bulletin 54, 297–312.</li><li><strong>[2]</strong> Donald T. Campbell and Julian C. Stanley. 1963. Experimental and Quasi-experimental Designs for Research. Cengage Learning, New York, NY.</li><li><strong>[3]</strong> Thomas D. Cook, Donald Thomas Campbell, and William Shadish. 2002. Experimental and Quasi-experimental Designs for Generalized Causal Inference. Houghton Mifflin Boston.</li><li><strong>[4]</strong> Sam Corbett-Davies, Emma Pierson, Avi Feller, Sharad Goel, and Aziz Huq. 2017. Algorithmic decision making and the cost of fairness. KDD, 797–806.</li><li><strong>[5]</strong> Pavel Dmitriev, Brian Frasca, Somit Gupta, Ron Kohavi, and Garnet Vaz. 2016. Pitfalls of long-term online controlled experiments. IEEE Big Data, 1367–1376.</li><li><strong>[6]</strong> Henning Hohnhold, Deirdre O’Brien, and Diane Tang. 2015. Focusing on the long-term: It’s good for users and business. KDD, 1849–1858.</li></ol></div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-48" data-slide-index="48" data-title="References 7–13" aria-label="48枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">References [7]–[13]</div><div class="sd-frame-body sd-dense"><ol class="sd-reference-list" start="7"><li><strong>[7]</strong> Guido W. Imbens and Donald B. Rubin. 2015. Causal Inference in Statistics, Social, and Biomedical Sciences. Cambridge University Press.</li><li><strong>[8]</strong> Eugene Kharitonov, Alexey Drutsa, and Pavel Serdyukov. 2017. Learning sensitive combinations of A/B test metrics. WSDM, 651–659.</li><li><strong>[9]</strong> Ron Kohavi, Alex Deng, Roger Longbotham, and Ya Xu. 2014. Seven rules of thumb for web site experimenters. KDD, 1857–1866.</li><li><strong>[10]</strong> Hans R. Künsch. 1989. The Jackknife and the Bootstrap for general stationary observations. Annals of Statistics 17(3), 1217–1241.</li><li><strong>[11]</strong> Rupert G. Miller. 1974. The jackknife: A review. Biometrika 61(1), 1–15.</li><li><strong>[12]</strong> M. H. Quenouille. 1956. Notes on bias in estimation. Biometrika 43, 353.</li><li><strong>[13]</strong> J. N. K. Rao. 1965. A note on estimation of ratios by Quenouille’s method. Biometrika 52(3), 647–649.</li></ol></div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-49" data-slide-index="49" data-title="References 14–19" aria-label="49枚目" aria-hidden="true"><div class="sd-slide-inner"><div class="sd-frame-title">References [14]–[19]</div><div class="sd-frame-body sd-dense"><ol class="sd-reference-list" start="14"><li><strong>[14]</strong> Donald B. Rubin. 2008. For objective causal inference, design trumps analysis. Annals of Applied Statistics 2, 808–840.</li><li><strong>[15]</strong> Arman Sabbaghi and Qiang Huang. 2018. Model transfer across additive manufacturing processes via mean effect equivalence of lurking variables. Annals of Applied Statistics 12, 2409–2429.</li><li><strong>[16]</strong> Daniel A. Sheinin, Sajeev Varki, and Christy Ashley. 2011. The differential effect of Ad novelty and message usefulness on brand judgments. Journal of Advertising 40(3), 5–18.</li><li><strong>[17]</strong> Elizabeth A. Stuart, Stephen R. Cole, Catherine P. Bradshaw, and Philip J. Leaf. 2011. The use of propensity scores to assess the generalizability of results from randomized trials. JRSS A 174(2), 369–386.</li><li><strong>[18]</strong> Elizabeth Tipton, Larry Hedges, Michael Vaden-Kiernan, Geoffrey Borman, Kate Sullivan, and Sarah Caverly. 2014. Sample selection in randomized experiments: A new method using propensity score stratified sampling. Journal of Research on Educational Effectiveness 7(1), 114–135.</li><li><strong>[19]</strong> John W. Tukey. 1958. Bias and confidence in not quite large samples. Annals of Mathematical Statistics 29, 614.</li></ol></div><div class="sd-source">出典: Wang et al. (2019), On Heavy-user Bias in A/B Testing</div></div></section><section class="sd-slide" id="slide-50" data-slide-index="50" data-title="最後に" aria-label="50枚目" aria-hidden="true"><div class="sd-slide-inner sd-title-slide">
+  <div class="sd-kicker" style="color:rgba(255,255,255,.66)">TAKEAWAY</div>
+  <h1>短期実験の標本は<br>母集団そのものではない</h1>
+  <div class="sd-title-rule"></div>
+  <div class="sd-subtitle">「誰が実験に現れるか」まで含めて、外的妥当性を設計する。</div>
+  <div class="sd-meta">Heavy-user bias: $O(k^-1)$ → Jackknife: $O(k^-2)$</div>
+</div></section>
+    
+<button class="sd-nav sd-prev" data-slide-prev aria-label="前のスライド"></button>
+<button class="sd-nav sd-next" data-slide-next aria-label="次のスライド"></button>
+<div class="sd-player-bar" data-slide-controls>
+  <div class="sd-counter"><span data-slide-current>1</span>/<span data-slide-total></span></div>
+  <div class="sd-utilities">
+    <button class="sd-icon-button" data-slide-share aria-label="現在のスライドへのリンクを共有"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8M13 7l5 5-5 5"/><path d="M16 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M8 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3"/></svg></button>
+    <button class="sd-icon-button" data-slide-fullscreen aria-label="全画面表示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+  </div>
+</div>
+<div class="sd-progress"><div class="sd-progress-value" data-slide-progress></div></div>
+<div class="sd-share-toast" aria-live="polite"></div>
+<div class="sd-notes-panel" hidden></div>
+
+  </div>
+</main>
+</body>
+</html>
