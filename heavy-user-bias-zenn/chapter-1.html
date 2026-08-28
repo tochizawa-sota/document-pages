@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第1章 Heavy-user bias の直感</title>
+  <link rel="stylesheet" href="./design-system/document.css">
+  <link rel="stylesheet" href="./design-system/explainer-extra.css">
+  <script src="./design-system/math-copy.js"></script>
+  <script src="./nav-data.js"></script>
+  <script defer src="./design-system/page-nav.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", () => hljs.highlightAll());</script>
+</head>
+<body data-page-id="chapter-1">
+<div class="mb-page">
+  <div class="mb-wrap mb-with-sidebar">
+    <aside class="mb-sidebar"><nav class="mb-page-nav" data-auto-page-nav aria-label="ページナビゲーション"></nav></aside>
+    <article class="mb-main">
+<header class="mb-header">
+  <span class="kicker">On Heavy-user Bias in A/B Testing</span>
+  <p class="mb-meta-line">Introduction / External validity</p>
+  <h1>第1章 Heavy-user bias の直感</h1>
+  <p class="mb-lede">まず数式に入る前に、「なぜランダム化していても bias が残るのか」をユーザー構成の変化として理解します。</p>
+</header>
+<div class="mb-summary"><p>Heavy-user bias は、利用頻度の高い人ほど短い観測窓に入りやすいため、実験標本のユーザー構成が母集団と変わる現象です。ランダム化そのものが壊れているわけではありません。</p></div>
+
+<h2 id="section-1-1">1.1 外的妥当性とは何か</h2>
+<p>論文が扱う external validity（外的妥当性）は、<strong>実験標本で得た結果を、より大きな推論対象へ一般化できるか</strong>という問題です。A/Bテストでは Treatment / Control のランダム割付に目が向きがちですが、ランダム割付より前に「期間内にサービスを利用した人だけが実験データに現れる」という選択があります。</p>
+<p>novelty effect や weekday/weekend effect も外的妥当性を崩しうる要因ですが、この論文は、より構造的な要因として「利用頻度による実験参加確率の違い」を取り出します。</p>
+
+<h2 id="section-1-2">1.2 200人の例：なぜ heavy user が過剰代表されるのか</h2>
+<p>論文の直感例では、ユーザー200人のうち100人が heavy user、100人が light user です。heavy user は毎日利用し、light user は各日に50%の確率で利用するとします。</p>
+<div class="mb-grid-2">
+  <div class="mb-card"><div class="mb-card-label">母集団</div><p>heavy 100人 + light 100人。構成比は <strong>50% : 50%</strong>。</p></div>
+  <div class="mb-card"><div class="mb-card-label">1日だけの実験</div><p>heavy は100人ほぼ全員、light は約50人が現れるため、標本は約150人。heavy の比率は <strong>$100/150=2/3$</strong>。</p></div>
+</div>
+
+<figure class="mb-figure">
+  <div class="mb-figure-frame">
+    <svg viewBox="0 0 900 330" role="img" aria-labelledby="c1-title c1-desc">
+      <title id="c1-title">母集団と1日実験のユーザー構成</title>
+      <desc id="c1-desc">母集団ではheavyとlightが半々だが、一日実験ではheavyが三分の二になる。</desc>
+      <text x="180" y="45" text-anchor="middle" font-size="19" font-weight="700" fill="#1F2328">全ユーザー母集団</text>
+      <rect x="70" y="75" width="220" height="90" rx="10" fill="#E8F4FF" stroke="#B8DAF4"/>
+      <text x="180" y="125" text-anchor="middle" font-size="18" fill="#0B6FD3">heavy: 100人</text>
+      <rect x="70" y="175" width="220" height="90" rx="10" fill="#F6F8FA" stroke="#D8DEE4"/>
+      <text x="180" y="225" text-anchor="middle" font-size="18" fill="#57606A">light: 100人</text>
+      <defs><marker id="a1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#6E7781"/></marker></defs>
+      <line x1="330" y1="170" x2="510" y2="170" stroke="#6E7781" stroke-width="2" marker-end="url(#a1)"/>
+      <text x="420" y="145" text-anchor="middle" font-size="14" fill="#6E7781">1日だけ観測</text>
+      <text x="420" y="195" text-anchor="middle" font-size="13" fill="#6E7781">heavy: 100%</text>
+      <text x="420" y="216" text-anchor="middle" font-size="13" fill="#6E7781">light: 50%</text>
+      <text x="700" y="45" text-anchor="middle" font-size="19" font-weight="700" fill="#1F2328">実験標本</text>
+      <rect x="590" y="75" width="220" height="120" rx="10" fill="#E8F4FF" stroke="#B8DAF4"/>
+      <text x="700" y="128" text-anchor="middle" font-size="18" fill="#0B6FD3">heavy: 100人</text>
+      <text x="700" y="159" text-anchor="middle" font-size="14" fill="#0B6FD3">約 2/3</text>
+      <rect x="590" y="205" width="220" height="60" rx="10" fill="#F6F8FA" stroke="#D8DEE4"/>
+      <text x="700" y="241" text-anchor="middle" font-size="18" fill="#57606A">light: 約50人</text>
+    </svg>
+  </div>
+  <figcaption>母集団の50:50が、1日だけ観測すると約67:33へ変わります。</figcaption>
+</figure>
+
+<p>ここで重要なのは、Treatment と Control の両方で同じように heavy user が増えるため、<strong>群間ランダム化のバランス自体は保たれうる</strong>ことです。それでも「実験標本の平均効果」と「全ユーザー母集団の平均効果」は別の量になります。</p>
+
+<h3>一般形：$k$ 日以内に一度でも現れる確率</h3>
+<p>1日あたり活動確率を $p$ とすると、1日に現れない確率は $1-p$、$k$ 日すべてで現れない確率は $(1-p)^k$ です。したがって、少なくとも一度現れる確率は</p>
+<div class="eq-row"><div class="mb-math-block">$$P(\text{appear by day }k\mid p)=1-(1-p)^k.$$</div></div>
+<div class="math-explain"><p>$p$ が大きいほどこの確率は急速に1へ近づきます。light user ほど観測窓から漏れやすい、という heavy-user bias の選択機構そのものです。</p></div>
+
+<div class="table-wrap"><table>
+<thead><tr><th>活動確率 $p$</th><th>$k=1$</th><th>$k=7$</th><th>$k=14$</th></tr></thead>
+<tbody>
+<tr><td>0.10</td><td>0.100</td><td>0.522</td><td>0.771</td></tr>
+<tr><td>0.50</td><td>0.500</td><td>0.992</td><td>ほぼ1</td></tr>
+<tr><td>1.00</td><td>1.000</td><td>1.000</td><td>1.000</td></tr>
+</tbody></table></div>
+<p><span class="badge-note">補助計算</span>上表は論文の $1-(1-p)^k$ から計算した例です。$p=0.1$ のような低頻度ユーザーは14日でも約23%が一度も現れません。</p>
+
+<h2 id="section-1-3">1.3 なぜ「実験期間を延ばす」だけでは弱いのか</h2>
+<p>$k\to\infty$ なら $p>0$ のユーザーは最終的にほぼ全員現れるため、heavy-user bias は消えます。しかし論文の主結果は、主要なバイアスが一般に $1/k$ のオーダーで減ることです。</p>
+<div class="eq-row"><div class="mb-math-block">$$\operatorname{Bias}(k)\approx \frac{C}{k}.$$</div></div>
+<p>したがって観測期間を2倍にしても、一次近似では bias は半分です。オンライン実験では長期化に別の問題も生じうるため、著者らは「期間を延ばす」以外に Jackknife による補正を提案します。</p>
+
+      <div class="source-note">
+        <strong>出典</strong>：Yu Wang, Somit Gupta, Jiannan Lu, Ali Mahmoudzadeh, Sophia Liu, “On Heavy-user Bias in A/B Testing,” CIKM 2019 / arXiv:1902.02021v2. 本HTMLは論文の構成・記号・数式に沿って日本語で再構成した解説です。
+      </div>
+    </article>
+  </div>
+  <nav class="mb-page-pager" data-auto-pager aria-label="前後のページ"></nav>
+</div>
+</body>
+</html>

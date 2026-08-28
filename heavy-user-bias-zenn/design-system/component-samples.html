@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML Explainer Design System</title>
+  <link rel="stylesheet" href="./document.css">
+  <script src="./math-copy.js"></script>
+  <script src="./component-nav-data.js"></script>
+  <script defer src="./page-nav.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", () => hljs.highlightAll());</script>
+</head>
+<body data-page-id="components">
+  <div class="mb-page">
+    <div class="mb-wrap mb-with-sidebar">
+      <aside class="mb-sidebar">
+        <nav class="mb-page-nav" data-auto-page-nav aria-label="ページナビゲーション"></nav>
+      </aside>
+
+      <article class="mb-main">
+        <header class="mb-header">
+          <p class="mb-meta-line">HTML Explainer / component sample</p>
+          <h1>Zenn風の技術記事レイアウト</h1>
+          <p class="mb-lede">章全体をひとつの記事として読み進められるように、白い記事面・細い見出し罫線・広めの段落間隔を中心に構成します。</p>
+        </header>
+
+        <h2 id="summary">1.1 読みやすさの基本</h2>
+        <p>Zennの技術記事に近い読み心地を目指し、本文はカードで分断せず、ひと続きの記事として配置します。リンクは青、補助情報は淡いグレーで扱います。</p>
+        <p>段落どうしには十分な間隔を持たせ、長い説明でも視線が迷いにくいリズムにします。</p>
+
+        <div class="mb-summary">
+          <ul>
+            <li>章は別HTMLページへ遷移する</li>
+            <li>節は左ナビを開いたときだけ表示する</li>
+            <li>通常の説明をカード化しすぎない</li>
+          </ul>
+        </div>
+
+        <h2 id="cards">1.2 補足情報</h2>
+        <p>カードは、前提や注意点など境界を持たせた方が理解しやすい情報にだけ使います。</p>
+        <div class="mb-card">
+          <div class="mb-card-label">仮定</div>
+          <p>ここには短い前提条件や、本文から明確に切り分けたい補足を置きます。</p>
+        </div>
+
+        <blockquote class="mb-quote">
+          <p>引用は大きな白いボックスにせず、細い左罫線と控えめな文字色で示します。</p>
+        </blockquote>
+
+        <h2 id="figure">1.3 図・表・コード</h2>
+        <p>図は必要なときだけ使い、本文の読み流れを止めないように中央へ配置します。</p>
+        <figure class="mb-figure">
+          <div class="mb-figure-frame">
+            <svg viewBox="0 0 620 170" role="img" aria-label="入力から説明までの概念図">
+              <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1F2328"></path></marker></defs>
+              <g fill="#FFFFFF" stroke="#1F2328" stroke-width="1.5"><rect x="20" y="55" width="150" height="60" rx="8"></rect><rect x="235" y="55" width="150" height="60" rx="8"></rect><rect x="450" y="55" width="150" height="60" rx="8"></rect></g>
+              <g stroke="#1F2328" stroke-width="1.5" marker-end="url(#arrow)"><line x1="170" y1="85" x2="230" y2="85"></line><line x1="385" y1="85" x2="445" y2="85"></line></g>
+              <g fill="#1F2328" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle"><text x="95" y="91">素材</text><text x="310" y="91">構造化</text><text x="525" y="91">説明HTML</text></g>
+            </svg>
+          </div>
+          <figcaption>図1. 必要な図だけを控えめな面に置きます。</figcaption>
+        </figure>
+
+        <table>
+          <thead><tr><th>要素</th><th>扱い</th></tr></thead>
+          <tbody><tr><td>見出し</td><td>細い下罫線と余白で区切る</td></tr><tr><td>本文</td><td>白い記事面に直接置く</td></tr></tbody>
+        </table>
+
+        <pre><code class="language-python">def difference_in_means(treatment, control):
+    return treatment.mean() - control.mean()</code></pre>
+
+        <details class="mb-details">
+          <summary>補足を確認する</summary>
+          <div class="mb-details-body"><p>補助的な説明は、Zenn風のシンプルな開閉UIにまとめます。</p></div>
+        </details>
+      </article>
+    </div>
+    <nav class="mb-page-pager" data-auto-pager aria-label="前後のページ"></nav>
+  </div>
+</body>
+</html>

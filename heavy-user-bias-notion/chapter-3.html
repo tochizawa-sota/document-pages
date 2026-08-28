@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第3章 Heavy-user bias の数式導出</title>
+  <link rel="stylesheet" href="./design-system/document.css">
+  <link rel="stylesheet" href="./design-system/notion.css">
+  <link rel="stylesheet" href="./design-system/explainer-extra.css">
+  <script src="./design-system/math-copy.js"></script>
+  <script src="./nav-data.js"></script>
+  <script defer src="./design-system/page-nav.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", () => hljs.highlightAll());</script>
+</head>
+<body class="mb-theme-notion" data-page-id="chapter-3">
+<div class="mb-page">
+  <div class="mb-wrap mb-with-sidebar">
+    <aside class="mb-sidebar"><nav class="mb-page-nav" data-auto-page-nav aria-label="ページナビゲーション"></nav></aside>
+    <article class="mb-main">
+<header class="mb-header">
+  <div class="nt-breadcrumbs">A/B Testing / External Validity / Heavy-user Bias</div>
+  <p class="mb-meta-line">Methodology / Metric and point estimation / Heavy-user bias</p>
+  <h1>第3章 Heavy-user bias の数式導出</h1>
+  <p class="mb-lede">式 (2)〜(10) を順に追い、短期実験の推定値が全母集団の効果からずれる仕組みと、bias が $1/k$ になる理由を導出します。</p>
+</header>
+<div class="mb-summary"><p>この章が論文の核心です。「全ユーザーに対する真の効果」と「期間内に現れたユーザーだけで計算した推定値」がなぜ違うのかを、式 (2)〜(10) を追って導出します。</p></div>
+
+<h2 id="section-3-1">3.1 指標と点推定：scaled single average</h2>
+<p>論文が主に扱う指標は <em>scaled single average</em> です。Treatment 状態 $z\in\{0,1\}$ での指標を</p>
+<div class="eq-name">番号なし — scaled single average</div>
+<div class="eq-row"><div class="mb-math-block">$$
+\frac{1}{k}\,\mathbb E\left(\left.\sum_{t=1}^{k}Y_u(t)\ \right|\ Z_u=z\right),\qquad z=1,0
+$$</div></div>
+<p>とします。各ユーザーの $k$ 日間の outcome 合計を固定された $k$ で割るため、「1ユーザー・1日あたり」の量に近い構造です。利用しない日は $R_u(t)=0$ なので outcome も0になります。</p>
+
+<h3>式 (2)：母集団で定義した真の ATE</h3>
+<p>Treatment と Control の scaled single average の差を取り、前章の観測モデルを代入すると、Control outcome $c_u(t)$ が相殺されます。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\Delta_{\mathrm{scaled}}
+=\mathbb E\left\{\frac{1}{k}\sum_{t=1}^{k}R_u(t)\tau_u(t)\right\}.
+$$</div><div class="eq-no">(2)</div></div>
+<div class="math-explain">
+<p>$\tau_u(t)$ 単体の平均ではなく $R_u(t)\tau_u(t)$ の平均である点が重要です。活動していない日は効果が0として扱われるため、活動頻度の低いユーザーは「1日あたり効果」への寄与も小さくなります。</p>
+<p>期待値は<strong>実験に現れた人だけではなく、データ生成機構 (1) に従う全ユーザー母集団</strong>について取られています。</p>
+</div>
+
+<h3>式 (3)：実際の実験データからの差の平均</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+\widehat{\Delta}_{\mathrm{scaled}}
+=
+\frac{\sum_{u:Z_u=1}\sum_{t=1}^{k}Y_u(t)}{kN_T}
+-
+\frac{\sum_{u:Z_u=0}\sum_{t=1}^{k}Y_u(t)}{kN_C}.
+$$</div><div class="eq-no">(3)</div></div>
+<p>見た目は通常の Treatment - Control の平均差です。ただし $N_T,N_C$ に入るのは<strong>実験期間に一度でも現れたユーザーだけ</strong>です。この分母の選択が、式 (2) の全母集団 estimand とのズレを作ります。</p>
+
+<h2 id="section-3-2">3.2 Heavy-user bias：条件付けがどこに入るか</h2>
+<p>論文は heavy-user bias を、推定量の期待値と estimand の差として定義します。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\operatorname{Bias}_{\mathrm{heavy}}
+=\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)-\Delta_{\mathrm{scaled}}.
+$$</div></div>
+<p>期間内に一度でも現れる事象を $A_k=\{t_u^0\le k\}$ と書くと、推定量の期待値は次の条件付き期待値になります。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)
+=
+\mathbb E\left\{\left.\frac{1}{k}\sum_{t=1}^{k}\tau_u(t)R_u(t)\ \right|\ t_u^0\le k\right\}.
+$$</div><div class="eq-no">(4)</div></div>
+<div class="math-explain"><p>式 (2) は無条件の母集団平均、式 (4) は「期間内に現れた」という条件付き平均です。Heavy-user bias は、この<strong>条件付けの有無</strong>だけで明確に見えるようになります。</p></div>
+
+<h2 id="section-3-3">3.3 Model 1：ユーザー異質性を $p$ で表す</h2>
+<p>一般の分布 $\Psi$ のままでは bias を閉形式にしにくいため、論文は Fixed population with user heterogeneity というモデルを置きます。</p>
+<div class="eq-row"><div class="mb-math-block">$$R_u(t)\mid p\ \overset{\mathrm{i.i.d.}}{\sim}\ \mathrm{Bernoulli}(p),\qquad p\sim f(\cdot).$$</div></div>
+<div class="eq-row"><div class="mb-math-block">$$\mathbb E\{\tau_u(t)\mid p\}=\tau(p),\qquad \mathbb E\{c_u(t)\mid p\}=c(p).$$</div></div>
+<p>つまりユーザーごとに固有の「1日あたり活動確率」$p$ があり、母集団ではその $p$ が密度 $f(p)$ に従います。$p$ の違いに応じて平均 Treatment effect $\tau(p)$ も変わってよい、という異質性を許しています。</p>
+
+<h3>式 (5)：真の scaled ATE</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+\Delta_{\mathrm{scaled}}=\int_0^1 \tau(p)\,p\,f(p)\,dp.
+$$</div><div class="eq-no">(5)</div></div>
+<div class="math-explain">
+<p>活動確率が $p$ のユーザーでは $\mathbb E[R_u(t)\mid p]=p$ です。したがって日次の平均寄与は $p\tau(p)$。それを母集団密度 $f(p)$ で平均すると式 (5) になります。</p>
+</div>
+
+<h3>式 (6)：短期実験で見える推定量の期待値</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)
+=
+\frac{\int_0^1 \tau(p)p f(p)\,dp}
+{\int_0^1 f(p)\left\{1-(1-p)^k\right\}\,dp}.
+$$</div><div class="eq-no">(6)</div></div>
+<p>分子は式 (5) そのものです。分母は、母集団からランダムに1人選んだとき、その人が $k$ 日以内に一度でも現れる確率を $p$ について平均した量です。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+P(A_k)=\int_0^1 f(p)\{1-(1-p)^k\}\,dp.
+$$</div></div>
+<p>有限の $k$ では通常 $P(A_k)&lt;1$ なので、式 (6) は $\Delta_{\mathrm{scaled}}/P(A_k)$ の形です。このモデルの scaled single average では、正の効果なら短期推定値は上方向、負の効果なら絶対値が大きい方向へずれます。</p>
+
+<h2 id="section-3-4">3.4 式 (7)〜(9)：式 (6) を Bayes 則から導く</h2>
+<h3>式 (7)：$k$ 日平均を1日目へ縮約</h3>
+<p>Model 1 では日ごとの構造が対称なので、条件付きの $k$ 日平均の期待値は任意の1日、たとえば day 1 の期待値に等しくなります。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)
+=
+\mathbb E\left\{\left.\tau_u(1)R_u(1)\ \right|\ t_u^0\le k\right\}.
+$$</div><div class="eq-no">(7)</div></div>
+
+<h3>式 (8)：活動確率 $p$ で条件付けする</h3>
+<p>$A_k=\{t_u^0\le k\}$ とします。$p$ が固定されたとき、day 1 に活動したなら必ず $A_k$ が起きています。よって</p>
+<div class="eq-row"><div class="mb-math-block">$$
+P\{R_u(1)=1\mid A_k,p\}
+=\frac{P\{R_u(1)=1\mid p\}}{P(A_k\mid p)}
+=\frac{p}{1-(1-p)^k}.
+$$</div></div>
+<p>これを activity probability の条件付き密度 $f(p\mid A_k)$ で積分すると、</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)
+=
+\int_0^1 \tau(p)\,
+\frac{p}{1-(1-p)^k}\,
+f(p\mid t_u^0\le k)\,dp.
+$$</div><div class="eq-no">(8)</div></div>
+
+<h3>式 (9)：実験標本内の $p$ 分布</h3>
+<p>Bayes 則をそのまま使います。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\begin{aligned}
+f(p\mid t_u^0\le k)
+&=\frac{f(p)P(t_u^0\le k\mid p)}{\int_0^1 f(p)P(t_u^0\le k\mid p)\,dp}\\[4pt]
+&=\frac{f(p)\{1-(1-p)^k\}}{\int_0^1 f(p)\{1-(1-p)^k\}\,dp}.
+\end{aligned}
+$$</div><div class="eq-no">(9)</div></div>
+<div class="math-explain"><p>母集団密度 $f(p)$ が、出現確率 $1-(1-p)^k$ で重み付けされます。これが「heavy user の密度が標本内で増える」を数式で表したものです。</p></div>
+
+<p>式 (9) を式 (8) へ代入すると、$1-(1-p)^k$ が分子と分母で打ち消され、式 (6) が得られます。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\tau(p)\frac{p}{1-(1-p)^k}\times
+\frac{f(p)\{1-(1-p)^k\}}{P(A_k)}
+=
+\frac{\tau(p)p f(p)}{P(A_k)}.
+$$</div></div>
+
+<h3>$k\to\infty$ なら bias は消える</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+\lim_{k\to\infty}\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)
+=
+\int_0^1\tau(p)p f(p)\,dp
+=\Delta_{\mathrm{scaled}}.
+$$</div></div>
+<p>$p>0$ なら $1-(1-p)^k\to1$ なので、十分長い観測窓ではほぼ全員が実験標本に現れます。</p>
+
+<h2 id="section-3-5">3.5 Proposition 1：bias は一次で $1/k$</h2>
+<p>論文の主結果は、$f$ と $\tau$ が微分可能で、その導関数が連続なら</p>
+<div class="eq-name">Proposition 1</div>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)-\Delta_{\mathrm{scaled}}
+=
+\Delta_{\mathrm{scaled}}f(0)\,k^{-1}+O(k^{-2}).
+$$</div></div>
+<div class="math-explain">
+<p>$f(0)$ は「$p=0$ の人の確率質量」ではなく、$p$ が0に近い領域の密度です。論文は $f(0)=\lim_{q\to0}P(p\le q)/q$ と解釈しており、極端に低頻度なユーザーがどれだけ多いかを表します。</p>
+<p>$f(0)=0$ なら一次の $1/k$ 項が消えます。</p>
+</div>
+
+<h3>証明の中心：分母で欠ける light user の量を近似する</h3>
+<p>式 (6) の分母を</p>
+<div class="eq-row"><div class="mb-math-block">$$
+D_k=\int_0^1 f(p)\{1-(1-p)^k\}\,dp
+=1-\underbrace{\int_0^1f(p)(1-p)^k\,dp}_{I_k}
+$$</div></div>
+<p>と置きます。$(1-p)^k$ は $k$ が大きいほど $p=0$ 付近に集中するため、$I_k$ はほぼ $f(0)$ だけで決まります。</p>
+<p>$f'$ の連続性からコンパクト区間 $[0,1]$ 上で有界となり、ある $C&gt;0$ が存在して</p>
+<div class="eq-row"><div class="mb-math-block">$$|f(p)-f(0)|\le Cp$$</div></div>
+<p>です。したがって</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\left|\int_0^1f(p)(1-p)^kdp-\int_0^1f(0)(1-p)^kdp\right|
+\le\int_0^1Cp(1-p)^kdp.
+$$</div></div>
+<p>ここで Beta 積分を使うと</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\int_0^1(1-p)^kdp=\frac{1}{k+1},\qquad
+\int_0^1p(1-p)^kdp=\frac{1}{(k+1)(k+2)}.
+$$</div></div>
+<p>よって論文の式 (10) に対応する近似は</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\left|\int_0^1f(p)(1-p)^kdp-\frac{f(0)}{k+1}\right|
+\le \frac{C}{(k+1)(k+2)}
+=O(k^{-2}).
+$$</div><div class="eq-no">(10)</div></div>
+<div class="mb-card">
+  <div class="mb-card-label">厳密さのための注記</div>
+  <p>論文の表示式 (10) では右辺の定数が $1/\{(k+1)(k+2)\}$ と記されていますが、直前の $|f(p)-f(0)|\le Cp$ から直接導くと定数 $C$ が付きます。$O(k^{-2})$ という漸近次数は変わりません。本HTMLでは導出に整合する形で $C$ を明記しています。</p>
+</div>
+
+<h3>式 (10) から Proposition 1 へ</h3>
+<p>式 (10) より</p>
+<div class="eq-row"><div class="mb-math-block">$$
+I_k=\frac{f(0)}{k+1}+O(k^{-2})
+=\frac{f(0)}{k}+O(k^{-2}).
+$$</div></div>
+<p>したがって $D_k=1-I_k$ であり、$1/(1-x)=1+x+O(x^2)$ を使うと</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\frac{1}{D_k}
+=1+\frac{f(0)}{k}+O(k^{-2}).
+$$</div></div>
+<p>式 (6) の分子は $\Delta_{\mathrm{scaled}}$ なので、</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\!\left(\widehat{\Delta}_{\mathrm{scaled}}\right)
+=\Delta_{\mathrm{scaled}}
++f(0)\Delta_{\mathrm{scaled}}k^{-1}
++O(k^{-2}),
+$$</div></div>
+<p>となり、Proposition 1 が得られます。</p>
+
+      <div class="source-note">
+        <strong>出典</strong>：Yu Wang, Somit Gupta, Jiannan Lu, Ali Mahmoudzadeh, Sophia Liu, “On Heavy-user Bias in A/B Testing,” CIKM 2019 / arXiv:1902.02021v2. 本HTMLは論文の構成・記号・数式に沿って日本語で再構成した解説です。
+      </div>
+    </article>
+  </div>
+  <nav class="mb-page-pager" data-auto-pager aria-label="前後のページ"></nav>
+</div>
+</body>
+</html>

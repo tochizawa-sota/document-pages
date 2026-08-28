@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heavy-user Bias in A/B Testing を数式から理解する</title>
+  <link rel="stylesheet" href="./design-system/document.css">
+  <link rel="stylesheet" href="./design-system/explainer-extra.css">
+  <script src="./design-system/math-copy.js"></script>
+  <script src="./nav-data.js"></script>
+  <script defer src="./design-system/page-nav.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", () => hljs.highlightAll());</script>
+</head>
+<body data-page-id="overview">
+<div class="mb-page">
+  <div class="mb-wrap mb-with-sidebar">
+    <aside class="mb-sidebar"><nav class="mb-page-nav" data-auto-page-nav aria-label="ページナビゲーション"></nav></aside>
+    <article class="mb-main">
+<header class="mb-header">
+  <span class="kicker">On Heavy-user Bias in A/B Testing</span>
+  <p class="mb-meta-line">概要 / 読みどころ / 数式マップ</p>
+  <h1>Heavy-user Bias in A/B Testing を数式から理解する</h1>
+  <p class="mb-lede">短期A/Bテストでは、利用頻度の高いユーザーほど「実験に現れやすい」。その選択がなぜ外的妥当性を損ない、どのように Jackknife で補正されるのかを、論文の全数式に沿って解説します。</p>
+</header>
+<div class="mb-summary">
+  <p>この論文の中心メッセージは、<strong>ランダム化が正しくても、実験期間中に現れたユーザーだけを観測すると、全ユーザー母集団に対する効果とはズレうる</strong>という点です。短期実験では利用頻度の高いユーザーほど標本に入りやすく、この選択が <em>heavy-user bias</em> を生みます。</p>
+</div>
+
+<h2 id="overview-question">論文が問うもの</h2>
+<p>A/Bテストのランダム化は、実験に入ったユーザーの中で Treatment と Control を比較するための<strong>内部妥当性</strong>を支えます。しかし「短期実験で観測された平均効果を、将来の全ユーザーへそのまま一般化できるか」は別問題です。論文はこの<strong>外的妥当性</strong>の問題を、ユーザーの来訪頻度の違いから分析します。</p>
+
+<figure class="mb-figure">
+  <div class="mb-figure-frame">
+    <svg viewBox="0 0 900 280" role="img" aria-labelledby="ov-title ov-desc">
+      <title id="ov-title">短期A/Bテストにおける選択の流れ</title>
+      <desc id="ov-desc">全ユーザー母集団から実験期間中に来訪したユーザーだけが観測され、その中でTreatmentとControlが比較される。</desc>
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#6E7781"/></marker>
+      </defs>
+      <rect x="30" y="70" width="225" height="140" rx="16" fill="#ffffff" stroke="#D8DEE4"/>
+      <text x="142" y="110" text-anchor="middle" font-size="20" font-weight="700" fill="#1F2328">全ユーザー母集団</text>
+      <text x="142" y="145" text-anchor="middle" font-size="15" fill="#6E7781">heavy / light user が混在</text>
+      <text x="142" y="175" text-anchor="middle" font-size="15" fill="#6E7781">推論したい対象</text>
+      <line x1="270" y1="140" x2="352" y2="140" stroke="#6E7781" stroke-width="2" marker-end="url(#arrow)"/>
+      <text x="310" y="122" text-anchor="middle" font-size="13" fill="#6E7781">期間内に来訪</text>
+      <rect x="370" y="45" width="220" height="190" rx="16" fill="#F0F7FF" stroke="#CFE7FB"/>
+      <text x="480" y="88" text-anchor="middle" font-size="20" font-weight="700" fill="#1F2328">実験標本</text>
+      <text x="480" y="124" text-anchor="middle" font-size="15" fill="#0B6FD3">heavy user が相対的に多い</text>
+      <text x="480" y="154" text-anchor="middle" font-size="15" fill="#6E7781">ここでランダム化</text>
+      <text x="480" y="184" text-anchor="middle" font-size="15" fill="#6E7781">Treatment / Control</text>
+      <line x1="605" y1="140" x2="687" y2="140" stroke="#6E7781" stroke-width="2" marker-end="url(#arrow)"/>
+      <rect x="705" y="70" width="165" height="140" rx="16" fill="#ffffff" stroke="#D8DEE4"/>
+      <text x="787" y="112" text-anchor="middle" font-size="19" font-weight="700" fill="#1F2328">短期推定値</text>
+      <text x="787" y="146" text-anchor="middle" font-size="14" fill="#6E7781">内部比較は正しくても</text>
+      <text x="787" y="174" text-anchor="middle" font-size="14" fill="#D63A2F">母集団平均とズレうる</text>
+    </svg>
+  </div>
+  <figcaption>論文の問題設定。バイアスは Treatment / Control の割付失敗ではなく、「誰が実験標本に入るか」という選択から生じます。</figcaption>
+</figure>
+
+<h3>論文の結論を先に</h3>
+<div class="mini-grid">
+  <div class="mini-stat"><div class="stat-number">$O(k^{-1})$</div><div class="stat-label">未補正推定量の主要な heavy-user bias</div></div>
+  <div class="mini-stat"><div class="stat-number">$O(k^{-2})$</div><div class="stat-label">論文が主張する Jackknife 補正後の bias</div></div>
+  <div class="mini-stat"><div class="stat-number">$1-(1-p)^k$</div><div class="stat-label">活動確率 $p$ のユーザーが $k$ 日以内に現れる確率</div></div>
+</div>
+
+<p>特に重要なのは、実験期間を $k$ 日から $2k$ 日へ倍にしても、一次のバイアスは概ね半分にしかならないことです。したがって「十分長く回せばよい」は理論上は正しいものの、短期で意思決定したいオンライン実験では効率の悪い対策になりえます。</p>
+
+<h2 id="overview-map">数式マップ：このHTMLで扱う式</h2>
+<p>以下は論文中の数式・表示式を、どこで解説するか対応づけた一覧です。番号付きの式 (1)〜(10) に加え、番号のない重要式もすべて本文で扱います。</p>
+<div class="table-wrap">
+<table class="formula-map">
+<thead><tr><th>式</th><th>内容</th><th>解説ページ</th></tr></thead>
+<tbody>
+<tr><td>(1)</td><td>super population の同時分布</td><td>第2章</td></tr>
+<tr><td>番号なし</td><td>$Y_u(t)=R_u(t)\{Z_u\tau_u(t)+c_u(t)\}$</td><td>第2章</td></tr>
+<tr><td>番号なし</td><td>scaled single average</td><td>第3章</td></tr>
+<tr><td>(2)</td><td>$\Delta_{\mathrm{scaled}}$ の定義</td><td>第3章</td></tr>
+<tr><td>(3)</td><td>差の平均による推定量</td><td>第3章</td></tr>
+<tr><td>番号なし</td><td>$\mathbb E(\widehat\Delta)-\Delta$ という bias 定義</td><td>第3章</td></tr>
+<tr><td>(4)</td><td>「期間内に現れた」という条件付き期待値</td><td>第3章</td></tr>
+<tr><td>Model 1</td><td>$R\sim\mathrm{Bernoulli}(p),\ p\sim f$, $\mathbb E\tau=\tau(p)$, $\mathbb Ec=c(p)$</td><td>第3章</td></tr>
+<tr><td>(5)</td><td>母集団の真の scaled ATE</td><td>第3章</td></tr>
+<tr><td>(6)</td><td>短期実験推定量の期待値</td><td>第3章</td></tr>
+<tr><td>(7)〜(9)</td><td>条件付き密度と Bayes 則による導出</td><td>第3章</td></tr>
+<tr><td>番号なし</td><td>$k\to\infty$ の極限、出現確率 $1-(1-p)^k$</td><td>第3章</td></tr>
+<tr><td>Proposition 1</td><td>$\Delta f(0)k^{-1}+O(k^{-2})$</td><td>第3章</td></tr>
+<tr><td>(10)</td><td>$\int f(p)(1-p)^kdp$ の近似誤差</td><td>第3章</td></tr>
+<tr><td>Jackknife</td><td>$h(k)-a=b/k+O(k^{-2})$, $\widehat a=kh(k)-(k-1)h(k-1)$</td><td>第4章</td></tr>
+<tr><td>Algorithm 1</td><td>leave-one-day-out 平均・補正値・分散</td><td>第4章</td></tr>
+<tr><td>Proposition 2</td><td>補正後 bias $O(k^{-2})$</td><td>第4章</td></tr>
+<tr><td>Simulation</td><td>Example 1 / 2 の outcome model、$\Delta=1/3$</td><td>第4章</td></tr>
+<tr><td>番号なし</td><td>double average $\Delta_{\mathrm{double}}$</td><td>第4章</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="mb-card">
+  <div class="mb-card-label">読み方</div>
+  <p>数式は「式をそのまま置く」だけでなく、<strong>各記号の意味、式が必要になる理由、直前の式からの導出、実務上の解釈</strong>まで順番に説明しています。論文本文の記述に数学的な省略がある箇所は、そのことも明示します。</p>
+</div>
+
+      <div class="source-note">
+        <strong>出典</strong>：Yu Wang, Somit Gupta, Jiannan Lu, Ali Mahmoudzadeh, Sophia Liu, “On Heavy-user Bias in A/B Testing,” CIKM 2019 / arXiv:1902.02021v2. 本HTMLは論文の構成・記号・数式に沿って日本語で再構成した解説です。
+      </div>
+    </article>
+  </div>
+  <nav class="mb-page-pager" data-auto-pager aria-label="前後のページ"></nav>
+</div>
+</body>
+</html>

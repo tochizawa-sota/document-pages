@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第4章 Jackknife 補正とシミュレーション</title>
+  <link rel="stylesheet" href="./design-system/document.css">
+  <link rel="stylesheet" href="./design-system/notion.css">
+  <link rel="stylesheet" href="./design-system/explainer-extra.css">
+  <script src="./design-system/math-copy.js"></script>
+  <script src="./nav-data.js"></script>
+  <script defer src="./design-system/page-nav.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", () => hljs.highlightAll());</script>
+</head>
+<body class="mb-theme-notion" data-page-id="chapter-4">
+<div class="mb-page">
+  <div class="mb-wrap mb-with-sidebar">
+    <aside class="mb-sidebar"><nav class="mb-page-nav" data-auto-page-nav aria-label="ページナビゲーション"></nav></aside>
+    <article class="mb-main">
+<header class="mb-header">
+  <div class="nt-breadcrumbs">A/B Testing / External Validity / Heavy-user Bias</div>
+  <p class="mb-meta-line">Bias-adjusted estimator / Simulated examples / Concluding remarks</p>
+  <h1>第4章 Jackknife 補正とシミュレーション</h1>
+  <p class="mb-lede">一次の $1/k$ bias を Jackknife で打ち消す考え方、Algorithm 1、Proposition 2、2つのシミュレーション、残る限界まで解説します。</p>
+</header>
+<div class="mb-summary"><p>Proposition 1 で bias の先頭項が $b/k$ 型だと分かったため、著者らは $k$ 日推定値と $k-1$ 日推定値を線形結合し、その一次項を消す Jackknife 補正を使います。</p></div>
+
+<h2 id="section-4-1">4.1 $1/k$ バイアスを線形結合で消す</h2>
+<p>真値を $a$、$k$ 日データによる推定量を $h(k)$ とし、その bias が</p>
+<div class="eq-row"><div class="mb-math-block">$$h(k)-a=\frac{b}{k}+O(k^{-2})$$</div></div>
+<p>と展開できると仮定します。$k-1$ 日版では</p>
+<div class="eq-row"><div class="mb-math-block">$$h(k-1)-a=\frac{b}{k-1}+O((k-1)^{-2})$$</div></div>
+<p>です。そこで</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\widehat a_{\mathrm{jack}}
+=k\,h(k)-(k-1)\,h(k-1)
+$$</div></div>
+<p>と組み合わせます。$b/k$ の主要項だけを見ると</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\begin{aligned}
+k\left(a+\frac{b}{k}\right)
+-(k-1)\left(a+\frac{b}{k-1}\right)
+&=ka+b-(k-1)a-b\\
+&=a.
+\end{aligned}
+$$</div></div>
+<p>つまり $b$ がきれいに相殺されます。Heavy-user bias では $b=\Delta_{\mathrm{scaled}}f(0)$ に対応します。</p>
+
+<h2 id="section-4-2">4.2 Algorithm 1：1日ずつ除外する leave-one-day-out</h2>
+<p>単純に「最初の $k-1$ 日だけ」を使うと特定の日に依存し、分散も大きくなりえます。そこで全 $j=1,\ldots,k$ について day $j$ を1日ずつ外し、$k$ 個の $k-1$ 日推定値を作ります。</p>
+<div class="step-flow">
+  <div class="step-box"><strong>1. 全 $k$ 日</strong><p>式 (3) で $\widehat\Delta$ を計算。</p></div>
+  <div class="step-box"><strong>2. 1日ずつ削除</strong><p>day $j$ を除いたデータで $\widehat\Delta_{(j)}$ を計算。</p></div>
+  <div class="step-box"><strong>3. 平均</strong><p>$k$ 個の leave-one-day-out 推定値を平均。</p></div>
+  <div class="step-box"><strong>4. Jackknife</strong><p>全期間推定値と leave-one-out 平均を線形結合。</p></div>
+</div>
+
+<h3>leave-one-out 平均</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+\overline\Delta_{(-)}=\frac{1}{k}\sum_{j=1}^{k}\widehat\Delta_{(j)}.
+$$</div></div>
+<h3>bias-adjusted estimator</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+\widehat\Delta_{\mathrm{jack}}
+=k\widehat\Delta-(k-1)\overline\Delta_{(-)}.
+$$</div></div>
+<h3>論文が返す Jackknife variance</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+\widehat{\operatorname{Var}}(\widehat\Delta_{\mathrm{jack}})
+=\frac{k}{k-1}\sum_{j=1}^{k}
+\left(\widehat\Delta_{(j)}-\overline\Delta_{(-)}\right)^2.
+$$</div></div>
+<div class="math-explain"><p>各 leave-one-day-out 推定値が平均からどれだけ散らばるかで、不確実性を見積もっています。削除単位が「ユーザー」ではなく「日」である点が、この論文の設定に合わせた特徴です。</p></div>
+
+<div class="mb-card">
+  <div class="mb-card-label">本文表現について</div>
+  <p>論文には $h(k-1)$ について “Although this estimate is unbiased” という記述があります。しかし Proposition 1 の枠組みでは、未補正の $k-1$ 日推定量にも通常 $O((k-1)^{-1})$ の heavy-user bias が残ります。前後の数式との整合性から、本HTMLでは「$k-1$ 日版を同じ形式で計算できるが、単一の $k-1$ 日窓だけでは分散が大きい」と解釈して説明しています。</p>
+</div>
+
+<h2 id="section-4-3">4.3 Proposition 2：補正後 bias は $O(k^{-2})$</h2>
+<div class="eq-name">Proposition 2</div>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\left(\widehat\Delta_{\mathrm{jack}}\right)-\Delta_{\mathrm{scaled}}
+=O(k^{-2}).
+$$</div></div>
+<p>day $j$ を1日外すと、残りは $k-1$ 日実験とみなせるので、Proposition 1 から</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\mathbb E\left(\widehat\Delta_{(j)}\right)
+=
+\Delta_{\mathrm{scaled}}
++\frac{1}{k-1}\Delta_{\mathrm{scaled}}f(0)
++O(k^{-2}).
+$$</div></div>
+<p>論文はこれを Jackknife の期待値に代入して、</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\begin{aligned}
+\mathbb E\left(\widehat\Delta_{\mathrm{jack}}\right)
+&=k\,\mathbb E\left(\widehat\Delta_{\mathrm{scaled}}\right)
+-\frac{k-1}{k}\sum_{j=1}^{k}\mathbb E\left(\widehat\Delta_{(j)}\right)\\
+&=\Delta_{\mathrm{scaled}}+O(k^{-2}).
+\end{aligned}
+$$</div></div>
+<div class="mb-card">
+  <div class="mb-card-label">証明上の注意</div>
+  <p>Proposition 2 の結論自体は、bias が $b/k+c/k^2+o(k^{-2})$ のように十分滑らかな漸近展開を持てば Jackknife により一次項が消えるため自然です。ただし、論文中に書かれた $b/k+O(k^{-2})$ という情報だけを形式的に代入し、各 $O(k^{-2})$ を $k$ 倍すると $O(k^{-1})$ になりうるため、表示された数行だけでは $O(k^{-2})$ を完全には導けません。$O(k^{-2})$ の結論には、残差項の $k$ に対する滑らかさや、もう一段の漸近展開が暗に必要です。</p>
+</div>
+
+<h2 id="section-4-4">4.4 シミュレーション：補正はどの程度効いたか</h2>
+<p>両 Example とも、$k=14$ 日、Treatment / Control 各1000 units、ユーザーごとの $p\sim\mathrm{Uniform}(0,1)$ です。</p>
+
+<h3>Example 1：Model 1 を満たす設定</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+Y_u(t)=
+\begin{cases}
+1+p+\mathcal N(0,0.01^2), & \text{treated},\\
+1+\mathcal N(0,0.01^2), & \text{otherwise}.
+\end{cases}
+$$</div></div>
+<p>活動した日の Treatment effect は $p$。したがって scaled effect は $R_u(t)p$ で、$\mathbb E[R_u(t)\mid p]=p$ より $p^2$。$p\sim\mathrm{Uniform}(0,1)$ なので</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\Delta_{\mathrm{scaled}}
+=\int_0^1p^2dp=\frac{1}{3}.
+$$</div></div>
+
+<h3>Example 2：novelty effect を入れ、Model 1 を意図的に破る</h3>
+<div class="eq-row"><div class="mb-math-block">$$
+Y_u(t)=
+\begin{cases}
+1+\left(1+\dfrac{1}{10U_u(t)}\right)p+\mathcal N(0,0.01^2), & \text{treated},\\
+1+\mathcal N(0,0.01^2), & \text{otherwise}.
+\end{cases}
+$$</div></div>
+<p>$U_u(t)$ は、そのユーザーがサービスを利用した日数です。利用回数が少ない初期ほど $1/(10U_u(t))$ が大きく、Treatment effect に novelty 成分が乗ります。そのため「$p$ が同じユーザーなら日をまたいで平均 effect が一定」という Model 1 の前提を破ります。</p>
+<p><span class="badge-source">論文記載</span>著者らは両 Example の ground truth を $\Delta_{\mathrm{scaled}}=1/3$ と置いています。Example 2 は Model 1 の仮定外なので、式 (5) をそのまま使って ground truth を導出する設定ではありません。</p>
+
+<h3>Table 1：100回シミュレーションの bias</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>推定量</th><th>Example 1</th><th>Example 2</th></tr></thead>
+<tbody>
+<tr><td>Original estimator</td><td>0.0220 (0.0023)</td><td>0.0373 (0.0020)</td></tr>
+<tr><td><strong>Bias-adjusted estimator</strong></td><td><strong>-0.0022 (0.0026)</strong></td><td><strong>0.0132 (0.0023)</strong></td></tr>
+<tr><td>Block-bootstrap estimator</td><td>0.0080 (0.0025)</td><td>0.0232 (0.0022)</td></tr>
+</tbody></table></div>
+<p>Jackknife 補正は両 Example で絶対 bias が最小でした。Example 2 でも改善しているため、仮定違反がある場面で一定の頑健性を示す結果になっています。ただし著者ら自身が、なぜこのシミュレーションで Jackknife が block bootstrap より良かったかは説明できていないと述べています。</p>
+<p><span class="badge-note">表記上の注意</span>Table 1 の見出しは “Average biases and their standard errors” ですが、本文では “standard deviations” と書かれています。本HTMLでは表の見出しに忠実に、括弧内の値を standard error として扱います。</p>
+
+<h2 id="section-4-5">4.5 Double average、適用限界、実務での読み方</h2>
+<p>論文は scaled single average 以外の指標も今後の対象として挙げています。例が <em>double average</em> です。</p>
+<div class="eq-row"><div class="mb-math-block">$$
+\Delta_{\mathrm{double}}
+=
+\mathbb E\left\{
+\frac{\sum_{t=1}^{k}R_u(t)\tau_u(t)}
+{\sum_{t=1}^{k}R_u(t)}
+\right\}.
+$$</div></div>
+<div class="math-explain"><p>scaled single average は固定の $k$ で割るのに対し、double average は実際の active days 数で割ります。したがって「1 active day あたりの効果」に近い量です。論文は同様の技法で heavy-user bias を導けると述べますが、詳細な導出はこの論文では示していません。</p></div>
+
+<div class="mb-card">
+  <div class="mb-card-label">この論文から実務へ持ち帰ること</div>
+  <ul>
+    <li><strong>ランダム化が正しい = 全母集団への一般化が正しい、ではない。</strong></li>
+    <li>期間内に現れたユーザーだけを分母にする設計では、activity frequency による選択を確認する。</li>
+    <li>Treatment が active days を動かすなら Assumption 3 が崩れるため、この補正を機械的に使わない。</li>
+    <li>短期 bias が $1/k$ 型なら、観測期間延長だけでなく Jackknife 型の一次 bias correction が候補になる。</li>
+    <li>この論文で理論的に扱われる中心指標は scaled single average。double average やネットワーク干渉は未解決部分として残る。</li>
+  </ul>
+</div>
+
+<h3>数式チェックリスト</h3>
+<ul class="check-list">
+<li>式 (1) super population の同時分布</li>
+<li>観測 outcome $Y_u(t)=R_u(t)\{Z_u\tau_u(t)+c_u(t)\}$</li>
+<li>scaled single average</li>
+<li>式 (2) $\Delta_{\mathrm{scaled}}$</li>
+<li>式 (3) difference-in-sample-means</li>
+<li>heavy-user bias の定義</li>
+<li>式 (4) inclusion 条件付き期待値</li>
+<li>Model 1 の Bernoulli / $f(p)$ / $\tau(p)$ / $c(p)$</li>
+<li>式 (5)・(6)</li>
+<li>式 (7)・(8)・(9) と Bayes 則</li>
+<li>$k\to\infty$ の極限と $1-(1-p)^k$</li>
+<li>Proposition 1 と $f(0)$ の解釈</li>
+<li>$|f(p)-f(0)|\le Cp$、2つの Beta 積分、式 (10)</li>
+<li>$h(k)-a=b/k+O(k^{-2})$ と Jackknife 線形結合</li>
+<li>Algorithm 1 の平均・補正量・variance</li>
+<li>Proposition 2 の期待値展開</li>
+<li>Example 1 / 2 の outcome model と $\Delta_{\mathrm{scaled}}=1/3$</li>
+<li>double average</li>
+</ul>
+<p>以上で、論文に現れる数式・表示式はすべて本文中で説明しています。</p>
+
+      <div class="source-note">
+        <strong>出典</strong>：Yu Wang, Somit Gupta, Jiannan Lu, Ali Mahmoudzadeh, Sophia Liu, “On Heavy-user Bias in A/B Testing,” CIKM 2019 / arXiv:1902.02021v2. 本HTMLは論文の構成・記号・数式に沿って日本語で再構成した解説です。
+      </div>
+    </article>
+  </div>
+  <nav class="mb-page-pager" data-auto-pager aria-label="前後のページ"></nav>
+</div>
+</body>
+</html>

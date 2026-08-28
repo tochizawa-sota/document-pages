@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notion-inspired HTML Explainer sample</title>
+  <link rel="stylesheet" href="./document.css">
+  <link rel="stylesheet" href="./notion.css">
+  <script src="./math-copy.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body class="mb-theme-notion">
+  <div class="mb-page">
+    <div class="mb-wrap">
+      <article class="mb-main">
+        <header class="mb-header">
+          <div class="nt-page-icon">N</div>
+          <div class="nt-breadcrumbs">技術ノート / 実験設計</div>
+          <h1>Notion-inspired 解説ページ</h1>
+          <p class="mb-lede">フラットな文書面、落ち着いた余白、コンパクトなリスト、軽いコールアウトを組み合わせる。</p>
+        </header>
+
+        <h2>段落とリストのリズム</h2>
+        <p>段落同士には視認できる余白を与える。</p>
+        <p>一方で、同じリストに属する項目同士は詰めて表示する。</p>
+        <ul>
+          <li>連続するリスト項目はコンパクト</li>
+          <li>文章ブロックとの境界には少し余白</li>
+          <li>見出しは罫線ではなく文字サイズで階層化</li>
+        </ul>
+
+        <div class="nt-callout">
+          <div class="nt-callout-icon" aria-hidden="true">i</div>
+          <div>
+            <strong>ポイント</strong>
+            <p>Notionそのものを複製するのではなく、文書を読むときのリズムとブロック感を再現する。</p>
+          </div>
+        </div>
+
+        <h2>数式</h2>
+        <p>数式は装飾カードに入れず、通常の文書面に置く。</p>
+        <div class="mb-math-block">$$\hat{\tau}=\bar{Y}_T-\bar{Y}_C$$</div>
+
+        <details class="mb-details">
+          <summary>補足を開く</summary>
+          <div class="mb-details-body">
+            <p>トグルは補足説明に使い、主結論を隠さない。</p>
+          </div>
+        </details>
+      </article>
+    </div>
+  </div>
+</body>
+</html>

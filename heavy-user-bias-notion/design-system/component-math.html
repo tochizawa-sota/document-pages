@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML Explainer Math Sample</title>
+  <link rel="stylesheet" href="./document.css">
+  <script src="./math-copy.js"></script>
+  <script src="./component-nav-data.js"></script>
+  <script defer src="./page-nav.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body data-page-id="math">
+  <div class="mb-page">
+    <div class="mb-wrap mb-with-sidebar">
+      <aside class="mb-sidebar">
+        <nav class="mb-page-nav" data-auto-page-nav aria-label="ページナビゲーション"></nav>
+      </aside>
+
+      <article class="mb-main">
+        <header class="mb-header">
+          <p class="mb-meta-line">HTML Explainer / math sample</p>
+          <h1>数式を記事の流れに置く</h1>
+          <p class="mb-lede">数式専用の白いパネルやcopyボタンは使わず、説明文の途中に自然に配置します。</p>
+        </header>
+
+        <h2 id="math-section">2.1 平均差</h2>
+        <p>処置群と対照群の平均差を $\hat{\tau}$ とします。最も基本的な推定量は、処置群平均から対照群平均を引いた量です。</p>
+        <div>$$\hat{\tau}=\bar{Y}_T-\bar{Y}_C$$</div>
+        <p>この式は、それぞれの群で観測された平均アウトカムの差を表します。式の意味を前後の文章で説明し、数式だけが孤立しないようにします。</p>
+      </article>
+    </div>
+    <nav class="mb-page-pager" data-auto-pager aria-label="前後のページ"></nav>
+  </div>
+</body>
+</html>
